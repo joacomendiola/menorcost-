@@ -25,6 +25,24 @@ describe('validarFirmaWebhook', () => {
     ).not.toThrow();
   });
 
+  it('valida IDs alfanuméricos en mayúsculas con el manifiesto en minúsculas', () => {
+    const dataId = 'ORD01M93QMZDPV44XB4585W2SX1G0';
+    const requestId = 'req-1';
+    const ts = Date.now();
+    const manifiesto = `id:${dataId.toLowerCase()};request-id:${requestId};ts:${ts};`;
+    const v1 = createHmac('sha256', SECRETO)
+      .update(manifiesto)
+      .digest('hex');
+
+    expect(() =>
+      validarFirmaWebhook(
+        { xSignature: `ts=${ts},v1=${v1}`, xRequestId: requestId },
+        dataId,
+        SECRETO,
+      ),
+    ).not.toThrow();
+  });
+
   it('también tolera un timestamp expresado en segundos', () => {
     const ts = Math.floor(Date.now() / 1000);
 

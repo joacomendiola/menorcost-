@@ -30,10 +30,13 @@ export function validarFirmaWebhook(
   secreto: string,
 ): void {
   // Primero autenticidad: si el HMAC no coincide, no hay nada más que revisar.
+  const dataIdParaFirma =
+    dataId && /^[a-zA-Z0-9]+$/.test(dataId) ? dataId.toLowerCase() : dataId;
+
   WebhookSignatureValidator.validate({
     xSignature: encabezados.xSignature ?? null,
     xRequestId: encabezados.xRequestId ?? null,
-    dataId: dataId ?? null,
+    dataId: dataIdParaFirma ?? null,
     secret: secreto,
   });
 
