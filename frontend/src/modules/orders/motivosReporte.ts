@@ -92,8 +92,9 @@ const ESTADOS_POR_MOTIVO: Record<
 
 export function motivosParaEstado(
   rol: RolReportante,
-  estado: EstadoPedido,
+  estado: EstadoPedido | 'PENDIENTE_PAGO',
 ): MotivoReporteOption[] {
+  if (estado === 'PENDIENTE_PAGO') return [];
   const motivos = rol === 'CLIENTE' ? MOTIVOS_CLIENTE : MOTIVOS_COMERCIANTE;
   return motivos.filter((motivo) =>
     ESTADOS_POR_MOTIVO[motivo.value][rol].includes(estado),

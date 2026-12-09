@@ -8,7 +8,6 @@ import {
   Divider,
   Group,
   Loader,
-  Modal,
   Paper,
   SimpleGrid,
   Stack,
@@ -18,11 +17,8 @@ import {
 import { notifications } from '@mantine/notifications';
 import { ApiError } from '../../api';
 import { useAuth } from '../../auth/contexto';
-import {
-  checkoutApi,
-  type CheckoutResumen,
-  type ResultadoPagoSimulado,
-} from './checkoutApi';
+import { checkoutApi, type CheckoutResumen } from './checkoutApi';
+import { redirigirFueraDeLaApp } from './redireccion';
 
 const moneda = new Intl.NumberFormat('es-AR', {
   style: 'currency',
@@ -34,7 +30,7 @@ function mensajeError(error: unknown): string {
     return error.message;
   }
 
-  return 'No pudimos completar el pago.';
+  return 'No pudimos iniciar el pago.';
 }
 
 /** Clave estable por intento de checkout (se rota al recargar la pantalla). */
@@ -55,7 +51,6 @@ export function Checkout() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
   const [franjaId, setFranjaId] = useState<string | null>(null);
-  const [confirmando, setConfirmando] = useState(false);
   const [pagando, setPagando] = useState(false);
   const [idempotencyKey] = useState(nuevaClaveIdempotencia);
 
@@ -91,7 +86,7 @@ export function Checkout() {
     [franjaId, resumen],
   );
 
-  async function pagar(resultado: ResultadoPagoSimulado) {
+  async function pagar() {
     if (!token || !comercioId || !franjaId) return;
 
     setPagando(true);
@@ -101,19 +96,26 @@ export function Checkout() {
         comercioId,
         franjaHorarioId: franjaId,
         idempotencyKey,
-        resultadoPagoSimulado: resultado,
       });
 
-      setConfirmando(false);
-      navigate(`/pedido/${pedido.codigoAlfanumerico}`);
+      // El POST ya no devuelve el código del ticket: si hay checkout de
+      // Mercado Pago se sale del SPA; si no, la pantalla de resultado consulta
+      // el estado real del pedido.
+      if (pedido.urlRedireccion) {
+        redirigirFueraDeLaApp(pedido.urlRedireccion);
+        return;
+      }
+
+      navigate(
+        `/checkout/resultado?idPedido=${encodeURIComponent(pedido.idPedido)}`,
+      );
     } catch (err) {
-      setConfirmando(false);
       const mensaje = mensajeError(err);
 
       setError(mensaje);
       notifications.show({
         color: 'red',
-        title: 'Pago rechazado',
+        title: 'No se pudo iniciar el pago',
         message: mensaje,
       });
     } finally {
@@ -247,52 +249,16 @@ export function Checkout() {
 
         {error && <Alert color="red">{error}</Alert>}
 
-        <Alert color="blue">
-          Pago de prueba: no se cobra dinero real. Podés aprobar o rechazar el
-          cobro para ver el circuito completo.
-        </Alert>
-
         <Button
           fullWidth
           size="lg"
-          disabled={!franjaId}
+          disabled={!franjaId || pagando}
           loading={pagando}
-          onClick={() => setConfirmando(true)}
+          onClick={() => void pagar()}
         >
           PAGAR
         </Button>
       </Stack>
-
-      <Modal
-        opened={confirmando}
-        onClose={() => (pagando ? undefined : setConfirmando(false))}
-        title="Simular pago"
-        centered
-      >
-        <Stack gap="md">
-          <Text>
-            Total a cobrar:{' '}
-            <strong>{moneda.format(Number(resumen.total))}</strong>
-          </Text>
-          <Text size="sm" c="dimmed">
-            Elegí el resultado que devolvería la pasarela.
-          </Text>
-
-          <Group grow>
-            <Button
-              color="red"
-              variant="light"
-              loading={pagando}
-              onClick={() => void pagar('RECHAZADO')}
-            >
-              Rechazar
-            </Button>
-            <Button loading={pagando} onClick={() => void pagar('APROBADO')}>
-              Aprobar
-            </Button>
-          </Group>
-        </Stack>
-      </Modal>
     </main>
   );
 }

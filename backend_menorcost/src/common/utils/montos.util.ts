@@ -12,6 +12,10 @@ export function aDecimal(valor: Prisma.Decimal | string | number): Prisma.Decima
   return valor instanceof Prisma.Decimal ? valor : new Prisma.Decimal(valor);
 }
 
+/**
+ * Los montos viajan como string con 2 decimales en DTOs y respuestas.
+ * Nunca se expone un `number` (evita pérdida de precisión en el transporte).
+ */
 export function aMonto(valor: Prisma.Decimal): string {
   return valor.toFixed(2);
 }

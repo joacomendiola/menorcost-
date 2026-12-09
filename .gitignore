@@ -10,6 +10,8 @@ opencode.jsonc
 /.agents
 /skills-lock.json
 graphify-out/
+.postman/
+postman/
 
 # Artefactos generales
 .DS_Store

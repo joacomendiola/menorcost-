@@ -5,10 +5,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import type { Prisma } from '../../generated/prisma/client.js';
+import { aMonto } from '../../common/utils/montos.util.js';
+import { liberarStockDePedido } from '../pagos-mercadopago/reserva-stock.js';
 import { notificarPedido } from './pedido-notificaciones.js';
 import type {
   EntregaValidada,
-  EstadoPedidoVisible,
   PedidoComercio,
   PedidoResumen,
   PedidoTicket,
@@ -35,10 +37,8 @@ export class PedidosService {
 
   async listar(usuarioId: string): Promise<PedidoResumen[]> {
     const pedidos = await this.prisma.pedido.findMany({
-      where: {
-        usuarioId,
-        estado: { not: 'PENDIENTE_PAGO' },
-      },
+      // Incluye `PENDIENTE_PAGO`: desde "Mis pedidos" se reintenta el pago.
+      where: { usuarioId },
       orderBy: { fecha_pedido: 'desc' },
       select: {
         id_pedido: true,
@@ -62,9 +62,9 @@ export class PedidosService {
     return pedidos.map((pedido) => ({
       idPedido: pedido.id_pedido,
       codigoAlfanumerico: pedido.codigoAlfanumerico,
-      estado: pedido.estado as EstadoPedidoVisible,
+      estado: pedido.estado,
       fechaPedido: pedido.fecha_pedido.toISOString(),
-      total: pedido.total.toNumber(),
+      total: aMonto(pedido.total),
       comercio: pedido.comercio
         ? {
             idComercio: pedido.comercio.idComercio,
@@ -100,9 +100,6 @@ export class PedidosService {
     const pedido = await this.prisma.pedido.findFirst({
       where: {
         usuarioId,
-        // Los pagos rechazados ya no generan pedido, pero los `PENDIENTE_PAGO`
-        // históricos no deben exponerse como ticket válido.
-        estado: { not: 'PENDIENTE_PAGO' },
         OR: [
           { codigoAlfanumerico: { in: posibles } },
           { codigoQR: { in: posibles } },
@@ -173,12 +170,12 @@ export class PedidosService {
       idPedido: pedido.id_pedido,
       codigoAlfanumerico: pedido.codigoAlfanumerico,
       codigoQR: pedido.codigoQR,
-      estado: pedido.estado as EstadoPedidoVisible,
+      estado: pedido.estado as PedidoTicket['estado'],
       fechaPedido: pedido.fecha_pedido.toISOString(),
       fechaEntrega: pedido.fecha_entrega?.toISOString() ?? null,
-      subtotal: pedido.subtotal.toNumber(),
-      tarifaServicio: pedido.tarifa_servicio.toNumber(),
-      total: pedido.total.toNumber(),
+      subtotal: aMonto(pedido.subtotal),
+      tarifaServicio: aMonto(pedido.tarifa_servicio),
+      total: aMonto(pedido.total),
       comercio: pedido.comercio
         ? {
             idComercio: pedido.comercio.idComercio,
@@ -198,8 +195,8 @@ export class PedidosService {
         titulo: item.nombreHistorico,
         imagen: item.producto?.imagen ?? null,
         cantidad: item.cantidad,
-        precioUnitario: item.precio_unitario.toNumber(),
-        subtotal: item.subtotal.toNumber(),
+        precioUnitario: aMonto(item.precio_unitario),
+        subtotal: aMonto(item.subtotal),
       })),
       calificacion: pedido.calificacion
         ? {
@@ -360,7 +357,6 @@ export class PedidosService {
         estado: true,
         codigoAlfanumerico: true,
         comercio: { select: { userId: true } },
-        items: { select: { productoId: true, cantidad: true } },
       },
     });
 
@@ -374,25 +370,15 @@ export class PedidosService {
       );
     }
 
-    await this.prisma.$transaction(async (tx) => {
-      const actualizados = await tx.pedido.updateMany({
-        where: { id_pedido: idPedido, estado: 'PENDIENTE_PAGO' },
-        data: { estado: 'CANCELADO' },
-      });
+    const cancelado = await this.prisma.$transaction((tx) =>
+      liberarStockDePedido(tx, idPedido, 'CANCELADO_POR_COMERCIO'),
+    );
 
-      if (actualizados.count === 0) {
-        throw new ConflictException(
-          'El pedido cambió de estado mientras se cancelaba.',
-        );
-      }
-
-      for (const item of pedido.items) {
-        await tx.producto.updateMany({
-          where: { idProducto: item.productoId },
-          data: { stock: { increment: item.cantidad } },
-        });
-      }
-    });
+    if (!cancelado) {
+      throw new ConflictException(
+        'El pedido cambió de estado mientras se cancelaba.',
+      );
+    }
 
     await notificarPedido(this.prisma, {
       usuarioId: pedido.usuarioId,
@@ -467,7 +453,7 @@ interface PedidoComercioRow {
   estado: string;
   fecha_pedido: Date;
   fecha_entrega: Date | null;
-  total: { toNumber(): number };
+  total: Prisma.Decimal;
   usuario: { nombre: string; apellido: string } | null;
   pagos: Array<{ estado: string }>;
   items: Array<{ cantidad: number; nombreHistorico: string }>;
@@ -480,7 +466,7 @@ function aPedidoComercio(pedido: PedidoComercioRow): PedidoComercio {
     estado: pedido.estado as PedidoComercio['estado'],
     fechaPedido: pedido.fecha_pedido.toISOString(),
     fechaEntrega: pedido.fecha_entrega?.toISOString() ?? null,
-    total: pedido.total.toNumber(),
+    total: aMonto(pedido.total),
     cliente: pedido.usuario
       ? { nombre: pedido.usuario.nombre, apellido: pedido.usuario.apellido }
       : null,
