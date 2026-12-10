@@ -67,6 +67,7 @@ export class CatalogoService {
         comercio: {
           estado: 'HABILITADO',
           abierto: filtros.abierto === true ? true : undefined,
+          ...(filtros.comercioId ? { idComercio: filtros.comercioId } : {}),
         },
       },
       include: {

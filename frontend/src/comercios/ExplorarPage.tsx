@@ -98,6 +98,7 @@ export function ExplorarPage() {
   const [error, setError] = useState('');
   const [intento, setIntento] = useState(0);
   const query = params.get('q')?.trim() ?? '';
+  const comercioId = params.get('comercioId')?.trim() ?? '';
 
   useEffect(() => {
     let activo = true;
@@ -125,6 +126,7 @@ export function ExplorarPage() {
     let activo = true;
     const qs = new URLSearchParams();
     if (query) qs.set('q', query);
+    if (comercioId) qs.set('comercioId', comercioId);
     if (filtros.categoriaId) qs.set('categoriaId', filtros.categoriaId);
     if (filtros.precioMin) qs.set('precioMin', filtros.precioMin);
     if (filtros.precioMax) qs.set('precioMax', filtros.precioMax);
@@ -158,7 +160,7 @@ export function ExplorarPage() {
     return () => {
       activo = false;
     };
-  }, [query, filtros, direccion, intento]);
+  }, [query, filtros, direccion, intento, comercioId]);
 
   const ofertas = useMemo(
     () =>
@@ -188,6 +190,13 @@ export function ExplorarPage() {
     ? `${direccion.localidad}${direccion.etiqueta ? ` · ${direccion.etiqueta}` : ''}`
     : 'Agregá una dirección';
 
+  function construirParams(texto: string): URLSearchParams {
+    const next = new URLSearchParams();
+    if (texto) next.set('q', texto);
+    if (comercioId) next.set('comercioId', comercioId);
+    return next;
+  }
+
   function buscar(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const texto = busqueda.trim();
@@ -198,7 +207,7 @@ export function ExplorarPage() {
     setAvisoBusqueda('');
     setPestana('productos');
     setCargando(true);
-    setParams({ q: texto });
+    setParams(construirParams(texto));
   }
 
   function reintentar() {
@@ -217,8 +226,16 @@ export function ExplorarPage() {
     setTemporales(filtrosVacios);
   }
 
+  function quitarFiltroComercio() {
+    setCargando(true);
+    const next = new URLSearchParams();
+    if (query) next.set('q', query);
+    setParams(next);
+  }
+
   let textoSinResultados = 'No hay ofertas disponibles en este momento.';
-  if (filtrosAvanzadosActivos) textoSinResultados = SIN_OFERTAS_FILTRADAS;
+  if (comercioId) textoSinResultados = 'No hay ofertas disponibles para este comercio en este momento.';
+  else if (filtrosAvanzadosActivos) textoSinResultados = SIN_OFERTAS_FILTRADAS;
   else if (query) textoSinResultados = SIN_RESULTADOS;
   else if (filtros.categoriaId) textoSinResultados = SIN_OFERTAS_CATEGORIA;
 
@@ -296,6 +313,16 @@ export function ExplorarPage() {
             Filtros
           </Button>
         </div>
+        {comercioId && (
+          <div className="explorar__filtro-comercio" role="status">
+            <span>
+              Viendo ofertas de <strong>{productos[0]?.comercio.nombreFantasia ?? 'este comercio'}</strong>
+            </span>
+            <Button variant="subtle" size="compact-sm" onClick={quitarFiltroComercio}>
+              Quitar filtro
+            </Button>
+          </div>
+        )}
         {query && (
           <div className="explorar__tabs">
             <button
