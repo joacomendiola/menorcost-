@@ -148,14 +148,16 @@
 
 .inicio-cliente__store-cover {
   position: relative;
-  height: 130px;
-  background: linear-gradient(135deg, #dbeafe, #d1fae5, #fef3c7);
+  height: 150px;
+  background: #fff;
 }
 
 .inicio-cliente__store-cover img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  object-position: center;
+  padding: 8px;
 }
 
 .inicio-cliente__offer-count {
