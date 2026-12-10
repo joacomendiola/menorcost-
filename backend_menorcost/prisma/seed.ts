@@ -1,5 +1,7 @@
 import 'dotenv/config';
 import { hash } from 'bcryptjs';
+import { copyFile, mkdir } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import type {
@@ -111,6 +113,51 @@ const PASSWORD_DEMO = 'Password123';
 const DESCRIPCION_COMERCIO_DEMO =
   'Comercio demo para probar búsqueda y exploración.';
 const LOGO_COMERCIO_DEMO = '/uploads/logo-test.png';
+
+const SEED_IMAGENES_DIR = resolve(
+  process.cwd(),
+  '..',
+  'imagenes_productos_comercios',
+);
+const UPLOADS_DIR = resolve(process.env.UPLOAD_DIR ?? 'uploads');
+
+const FRANJAS_LUNES_A_VIERNES = [{ desde: '09:00', hasta: '20:00' }];
+const FRANJAS_SABADO = [{ desde: '09:00', hasta: '14:00' }];
+const FRANJAS_MANANA_TARDE = [
+  { desde: '09:00', hasta: '13:00' },
+  { desde: '16:00', hasta: '20:00' },
+];
+const FRANJAS_TARDE_NOCHE = [{ desde: '10:00', hasta: '22:00' }];
+
+type ImagenSeed = {
+  origen: string;
+  archivo: string;
+};
+
+async function prepararImagenSeed(
+  imagen: ImagenSeed,
+  origenDir = SEED_IMAGENES_DIR,
+): Promise<string> {
+  await mkdir(UPLOADS_DIR, { recursive: true });
+  await copyFile(
+    resolve(origenDir, imagen.origen),
+    resolve(UPLOADS_DIR, imagen.archivo),
+  );
+  return `/uploads/${imagen.archivo}`;
+}
+
+interface OfertaSeed {
+  id: string;
+  comercio: string;
+  categoria: string;
+  titulo: string;
+  descripcion: string;
+  precioLista: string;
+  precioBaseNeto: string;
+  precioPublico: string;
+  vencimiento: number;
+  imagen?: ImagenSeed;
+}
 
 function fechaVencimiento(diasDesdeHoy: number): Date {
   const hoy = new Intl.DateTimeFormat('sv-SE', {
@@ -279,9 +326,14 @@ async function seedBase(prisma: PrismaClient): Promise<string> {
       provincia: 'Tierra del Fuego',
       codigoPostal: '9410',
       telefono: '+54 2901 555550',
-        latitud: '-54.809052',
-        longitud: '-68.315062',
+      latitud: '-54.809052',
+      longitud: '-68.315062',
       abierto: true,
+      descripcion: DESCRIPCION_COMERCIO_DEMO,
+      logoUrl: LOGO_COMERCIO_DEMO,
+      portadaUrl: null as string | null,
+      horarios: [] as Array<{ diaSemana: number; horaInicio: string; horaFin: string }>,
+      franjas: [] as Array<{ diaSemana: number; horaInicio: string; horaFin: string }>,
     },
     {
       id: '00000000-0000-4000-8000-000000000141',
@@ -292,31 +344,375 @@ async function seedBase(prisma: PrismaClient): Promise<string> {
       apellido: 'Demo',
       nombreFantasia: 'Mercado del Barrio',
       razonSocial: 'Mercado del Barrio S.R.L.',
-        cuit: '30-12345679-9',
+      cuit: '30-12345679-9',
       googlePlaceId: 'menorcost-demo-barrio',
       calle: 'Kuanip',
-        numero: '1294',
+      numero: '1294',
       localidad: 'Ushuaia',
       provincia: 'Tierra del Fuego',
       codigoPostal: '9410',
       telefono: '+54 2901 555551',
-        latitud: '-54.819377',
-        longitud: '-68.342616',
+      latitud: '-54.819377',
+      longitud: '-68.342616',
       abierto: false,
+      descripcion: DESCRIPCION_COMERCIO_DEMO,
+      logoUrl: LOGO_COMERCIO_DEMO,
+      portadaUrl: null as string | null,
+      horarios: [] as Array<{ diaSemana: number; horaInicio: string; horaFin: string }>,
+      franjas: [] as Array<{ diaSemana: number; horaInicio: string; horaFin: string }>,
+    },
+    {
+      id: '00000000-0000-4000-8000-000000000161',
+      userId: '00000000-0000-4000-8000-000000000160',
+      dni: '20123462',
+      email: 'panaderia.fueguina@test.com',
+      nombre: 'Panaderia',
+      apellido: 'Fueguina',
+      nombreFantasia: 'Panadería Fueguina',
+      razonSocial: 'Panadería Fueguina S.R.L.',
+      cuit: '30-12345680-2',
+      googlePlaceId: 'menorcost-demo-panaderia-fueguina',
+      calle: 'Gobernador Godoy',
+      numero: '45',
+      localidad: 'Ushuaia',
+      provincia: 'Tierra del Fuego',
+      codigoPostal: '9410',
+      telefono: '+54 2901 555560',
+      latitud: '-54.806742',
+      longitud: '-68.305508',
+      abierto: true,
+      descripcion:
+        'Panadería artesanal con panes, facturas y tortas recién horneadas.',
+      logo: { origen: 'logo_pan.jpeg', archivo: 'seed-panaderia-fueguina-logo.jpeg' },
+      portada: {
+        origen: 'portada_panaderia.jpeg',
+        archivo: 'seed-panaderia-fueguina-portada.jpeg',
+      },
+      horarios: [
+        { diaSemana: 1, horaInicio: '07:00', horaFin: '20:00' },
+        { diaSemana: 2, horaInicio: '07:00', horaFin: '20:00' },
+        { diaSemana: 3, horaInicio: '07:00', horaFin: '20:00' },
+        { diaSemana: 4, horaInicio: '07:00', horaFin: '20:00' },
+        { diaSemana: 5, horaInicio: '07:00', horaFin: '20:00' },
+        { diaSemana: 6, horaInicio: '08:00', horaFin: '14:00' },
+      ],
+      franjas: [
+        { diaSemana: 1, horaInicio: '09:00', horaFin: '13:00' },
+        { diaSemana: 1, horaInicio: '16:00', horaFin: '20:00' },
+        { diaSemana: 2, horaInicio: '09:00', horaFin: '13:00' },
+        { diaSemana: 2, horaInicio: '16:00', horaFin: '20:00' },
+        { diaSemana: 3, horaInicio: '09:00', horaFin: '13:00' },
+        { diaSemana: 3, horaInicio: '16:00', horaFin: '20:00' },
+        { diaSemana: 4, horaInicio: '09:00', horaFin: '13:00' },
+        { diaSemana: 4, horaInicio: '16:00', horaFin: '20:00' },
+        { diaSemana: 5, horaInicio: '09:00', horaFin: '13:00' },
+        { diaSemana: 5, horaInicio: '16:00', horaFin: '20:00' },
+        { diaSemana: 6, horaInicio: '09:00', horaFin: '14:00' },
+      ],
+    },
+    {
+      id: '00000000-0000-4000-8000-000000000171',
+      userId: '00000000-0000-4000-8000-000000000170',
+      dni: '20123463',
+      email: 'fiambreria.losandes@test.com',
+      nombre: 'Fiambreria',
+      apellido: 'Los Andes',
+      nombreFantasia: 'Fiambrería Los Andes',
+      razonSocial: 'Fiambrería Los Andes S.R.L.',
+      cuit: '30-12345681-0',
+      googlePlaceId: 'menorcost-demo-fiambreria-los-andes',
+      calle: 'Avenida Maipú',
+      numero: '890',
+      localidad: 'Ushuaia',
+      provincia: 'Tierra del Fuego',
+      codigoPostal: '9410',
+      telefono: '+54 2901 555561',
+      latitud: '-54.810918',
+      longitud: '-68.322301',
+      abierto: true,
+      descripcion:
+        'Fiambrería con fiambres, quesos y picadas listas para retirar.',
+      logo: {
+        origen: 'fiambreria.jpeg',
+        archivo: 'seed-fiambreria-los-andes-logo.jpeg',
+      },
+      portada: {
+        origen: 'portada_fiambreria.jpeg',
+        archivo: 'seed-fiambreria-los-andes-portada.jpeg',
+      },
+      horarios: [
+        { diaSemana: 1, horaInicio: '09:00', horaFin: '20:00' },
+        { diaSemana: 2, horaInicio: '09:00', horaFin: '20:00' },
+        { diaSemana: 3, horaInicio: '09:00', horaFin: '20:00' },
+        { diaSemana: 4, horaInicio: '09:00', horaFin: '20:00' },
+        { diaSemana: 5, horaInicio: '09:00', horaFin: '20:00' },
+        { diaSemana: 6, horaInicio: '09:00', horaFin: '14:00' },
+      ],
+      franjas: [
+        { diaSemana: 1, horaInicio: '09:00', horaFin: '13:00' },
+        { diaSemana: 1, horaInicio: '16:00', horaFin: '20:00' },
+        { diaSemana: 2, horaInicio: '09:00', horaFin: '13:00' },
+        { diaSemana: 2, horaInicio: '16:00', horaFin: '20:00' },
+        { diaSemana: 3, horaInicio: '09:00', horaFin: '13:00' },
+        { diaSemana: 3, horaInicio: '16:00', horaFin: '20:00' },
+        { diaSemana: 4, horaInicio: '09:00', horaFin: '13:00' },
+        { diaSemana: 4, horaInicio: '16:00', horaFin: '20:00' },
+        { diaSemana: 5, horaInicio: '09:00', horaFin: '13:00' },
+        { diaSemana: 5, horaInicio: '16:00', horaFin: '20:00' },
+        { diaSemana: 6, horaInicio: '09:00', horaFin: '14:00' },
+      ],
+    },
+    {
+      id: '00000000-0000-4000-8000-000000000181',
+      userId: '00000000-0000-4000-8000-000000000180',
+      dni: '20123464',
+      email: 'distribuidora.beagle@test.com',
+      nombre: 'Distribuidora',
+      apellido: 'Beagle',
+      nombreFantasia: 'Distribuidora Beagle',
+      razonSocial: 'Distribuidora Beagle S.R.L.',
+      cuit: '30-12345682-9',
+      googlePlaceId: 'menorcost-demo-distribuidora-beagle',
+      calle: 'Perito Moreno',
+      numero: '1520',
+      localidad: 'Ushuaia',
+      provincia: 'Tierra del Fuego',
+      codigoPostal: '9410',
+      telefono: '+54 2901 555562',
+      latitud: '-54.802153',
+      longitud: '-68.289532',
+      abierto: true,
+      descripcion:
+        'Distribuidora de bebidas con gaseosas, aguas y cervezas para retiro.',
+      logo: {
+        origen: 'distribuidora.jpeg',
+        archivo: 'seed-distribuidora-beagle-logo.jpeg',
+      },
+      portada: {
+        origen: 'portada_distribuidora.jpeg',
+        archivo: 'seed-distribuidora-beagle-portada.jpeg',
+      },
+      horarios: [
+        { diaSemana: 1, horaInicio: '10:00', horaFin: '22:00' },
+        { diaSemana: 2, horaInicio: '10:00', horaFin: '22:00' },
+        { diaSemana: 3, horaInicio: '10:00', horaFin: '22:00' },
+        { diaSemana: 4, horaInicio: '10:00', horaFin: '22:00' },
+        { diaSemana: 5, horaInicio: '10:00', horaFin: '22:00' },
+        { diaSemana: 6, horaInicio: '10:00', horaFin: '22:00' },
+      ],
+      franjas: [
+        { diaSemana: 1, horaInicio: '10:00', horaFin: '14:00' },
+        { diaSemana: 1, horaInicio: '16:00', horaFin: '22:00' },
+        { diaSemana: 2, horaInicio: '10:00', horaFin: '14:00' },
+        { diaSemana: 2, horaInicio: '16:00', horaFin: '22:00' },
+        { diaSemana: 3, horaInicio: '10:00', horaFin: '14:00' },
+        { diaSemana: 3, horaInicio: '16:00', horaFin: '22:00' },
+        { diaSemana: 4, horaInicio: '10:00', horaFin: '14:00' },
+        { diaSemana: 4, horaInicio: '16:00', horaFin: '22:00' },
+        { diaSemana: 5, horaInicio: '10:00', horaFin: '14:00' },
+        { diaSemana: 5, horaInicio: '16:00', horaFin: '22:00' },
+        { diaSemana: 6, horaInicio: '10:00', horaFin: '14:00' },
+        { diaSemana: 6, horaInicio: '16:00', horaFin: '22:00' },
+      ],
+    },
+    {
+      id: '00000000-0000-4000-8000-000000000191',
+      userId: '00000000-0000-4000-8000-000000000190',
+      dni: '20123465',
+      email: 'limpieza.austral@test.com',
+      nombre: 'Limpieza',
+      apellido: 'Austral',
+      nombreFantasia: 'Limpieza Austral',
+      razonSocial: 'Limpieza Austral S.R.L.',
+      cuit: '30-12345683-7',
+      googlePlaceId: 'menorcost-demo-limpieza-austral',
+      calle: '25 de Mayo',
+      numero: '340',
+      localidad: 'Ushuaia',
+      provincia: 'Tierra del Fuego',
+      codigoPostal: '9410',
+      telefono: '+54 2901 555563',
+      latitud: '-54.813765',
+      longitud: '-68.328421',
+      abierto: true,
+      descripcion:
+        'Productos de limpieza y cuidado del hogar con retiro en el local.',
+      logo: {
+        origen: 'limpieza.jpeg',
+        archivo: 'seed-limpieza-austral-logo.jpeg',
+      },
+      portada: {
+        origen: 'portada_limpieza.jpeg',
+        archivo: 'seed-limpieza-austral-portada.jpeg',
+      },
+      horarios: [
+        { diaSemana: 1, horaInicio: '09:00', horaFin: '13:00' },
+        { diaSemana: 1, horaInicio: '16:00', horaFin: '20:00' },
+        { diaSemana: 2, horaInicio: '09:00', horaFin: '13:00' },
+        { diaSemana: 2, horaInicio: '16:00', horaFin: '20:00' },
+        { diaSemana: 3, horaInicio: '09:00', horaFin: '13:00' },
+        { diaSemana: 3, horaInicio: '16:00', horaFin: '20:00' },
+        { diaSemana: 4, horaInicio: '09:00', horaFin: '13:00' },
+        { diaSemana: 4, horaInicio: '16:00', horaFin: '20:00' },
+        { diaSemana: 5, horaInicio: '09:00', horaFin: '13:00' },
+        { diaSemana: 5, horaInicio: '16:00', horaFin: '20:00' },
+        { diaSemana: 6, horaInicio: '09:00', horaFin: '14:00' },
+      ],
+      franjas: [
+        { diaSemana: 1, horaInicio: '09:00', horaFin: '13:00' },
+        { diaSemana: 1, horaInicio: '16:00', horaFin: '20:00' },
+        { diaSemana: 2, horaInicio: '09:00', horaFin: '13:00' },
+        { diaSemana: 2, horaInicio: '16:00', horaFin: '20:00' },
+        { diaSemana: 3, horaInicio: '09:00', horaFin: '13:00' },
+        { diaSemana: 3, horaInicio: '16:00', horaFin: '20:00' },
+        { diaSemana: 4, horaInicio: '09:00', horaFin: '13:00' },
+        { diaSemana: 4, horaInicio: '16:00', horaFin: '20:00' },
+        { diaSemana: 5, horaInicio: '09:00', horaFin: '13:00' },
+        { diaSemana: 5, horaInicio: '16:00', horaFin: '20:00' },
+        { diaSemana: 6, horaInicio: '09:00', horaFin: '14:00' },
+      ],
+    },
+    {
+      id: '00000000-0000-4000-8000-000000000211',
+      userId: '00000000-0000-4000-8000-000000000210',
+      dni: '20123466',
+      email: 'kiosco.findelmundo@test.com',
+      nombre: 'Kiosco',
+      apellido: 'Fin del Mundo',
+      nombreFantasia: 'Kiosco Fin del Mundo',
+      razonSocial: 'Kiosco Fin del Mundo S.R.L.',
+      cuit: '30-12345684-5',
+      googlePlaceId: 'menorcost-demo-kiosco-fin-del-mundo',
+      calle: 'Gobernador Paz',
+      numero: '210',
+      localidad: 'Ushuaia',
+      provincia: 'Tierra del Fuego',
+      codigoPostal: '9410',
+      telefono: '+54 2901 555564',
+      latitud: '-54.807821',
+      longitud: '-68.309874',
+      abierto: true,
+      descripcion:
+        'Kiosco de golosinas, chocolates y snacks para retirar en el barrio.',
+      logo: {
+        origen: 'kiosco.jpeg',
+        archivo: 'seed-kiosco-fin-del-mundo-logo.jpeg',
+      },
+      portada: {
+        origen: 'portada_kiosco.jpeg',
+        archivo: 'seed-kiosco-fin-del-mundo-portada.jpeg',
+      },
+      horarios: [
+        { diaSemana: 1, horaInicio: '10:00', horaFin: '22:00' },
+        { diaSemana: 2, horaInicio: '10:00', horaFin: '22:00' },
+        { diaSemana: 3, horaInicio: '10:00', horaFin: '22:00' },
+        { diaSemana: 4, horaInicio: '10:00', horaFin: '22:00' },
+        { diaSemana: 5, horaInicio: '10:00', horaFin: '22:00' },
+        { diaSemana: 6, horaInicio: '10:00', horaFin: '22:00' },
+        { diaSemana: 0, horaInicio: '12:00', horaFin: '20:00' },
+      ],
+      franjas: [
+        { diaSemana: 1, horaInicio: '10:00', horaFin: '14:00' },
+        { diaSemana: 1, horaInicio: '16:00', horaFin: '22:00' },
+        { diaSemana: 2, horaInicio: '10:00', horaFin: '14:00' },
+        { diaSemana: 2, horaInicio: '16:00', horaFin: '22:00' },
+        { diaSemana: 3, horaInicio: '10:00', horaFin: '14:00' },
+        { diaSemana: 3, horaInicio: '16:00', horaFin: '22:00' },
+        { diaSemana: 4, horaInicio: '10:00', horaFin: '14:00' },
+        { diaSemana: 4, horaInicio: '16:00', horaFin: '22:00' },
+        { diaSemana: 5, horaInicio: '10:00', horaFin: '14:00' },
+        { diaSemana: 5, horaInicio: '16:00', horaFin: '22:00' },
+        { diaSemana: 6, horaInicio: '10:00', horaFin: '14:00' },
+        { diaSemana: 6, horaInicio: '16:00', horaFin: '22:00' },
+        { diaSemana: 0, horaInicio: '12:00', horaFin: '20:00' },
+      ],
+    },
+    {
+      id: '00000000-0000-4000-8000-000000000221',
+      userId: '00000000-0000-4000-8000-000000000220',
+      dni: '20123467',
+      email: 'supermercado.unisur@test.com',
+      nombre: 'Supermercado',
+      apellido: 'UNISUR',
+      nombreFantasia: 'Supermercado UNISUR',
+      razonSocial: 'BDA Import S.R.L.',
+      cuit: '30-71812594-0',
+      googlePlaceId: 'menorcost-demo-supermercado-unisur',
+      calle: 'Leandro Alem',
+      numero: '797',
+      localidad: 'Ushuaia',
+      provincia: 'Tierra del Fuego',
+      codigoPostal: '9410',
+      telefono: '+54 2901 60-4695',
+      latitud: '-54.799983',
+      longitud: '-68.3145737',
+      abierto: true,
+      descripcion:
+        'Supermercado con almacén, lácteos y frescos para compras de todos los días.',
+      logo: {
+        origen: 'UNISUR_logo.jpeg',
+        archivo: 'seed-supermercado-unisur-logo.jpeg',
+      },
+      portada: {
+        origen: 'portada_unisur.jpg',
+        archivo: 'seed-supermercado-unisur-portada.jpg',
+      },
+      horarios: [
+        { diaSemana: 0, horaInicio: '09:30', horaFin: '23:00' },
+        { diaSemana: 1, horaInicio: '09:30', horaFin: '23:00' },
+        { diaSemana: 2, horaInicio: '09:30', horaFin: '23:00' },
+        { diaSemana: 3, horaInicio: '09:30', horaFin: '23:00' },
+        { diaSemana: 4, horaInicio: '09:30', horaFin: '23:00' },
+        { diaSemana: 5, horaInicio: '09:30', horaFin: '23:00' },
+        { diaSemana: 6, horaInicio: '09:30', horaFin: '23:00' },
+      ],
+      franjas: [
+        { diaSemana: 0, horaInicio: '09:30', horaFin: '14:00' },
+        { diaSemana: 0, horaInicio: '16:00', horaFin: '23:00' },
+        { diaSemana: 1, horaInicio: '09:30', horaFin: '14:00' },
+        { diaSemana: 1, horaInicio: '16:00', horaFin: '23:00' },
+        { diaSemana: 2, horaInicio: '09:30', horaFin: '14:00' },
+        { diaSemana: 2, horaInicio: '16:00', horaFin: '23:00' },
+        { diaSemana: 3, horaInicio: '09:30', horaFin: '14:00' },
+        { diaSemana: 3, horaInicio: '16:00', horaFin: '23:00' },
+        { diaSemana: 4, horaInicio: '09:30', horaFin: '14:00' },
+        { diaSemana: 4, horaInicio: '16:00', horaFin: '23:00' },
+        { diaSemana: 5, horaInicio: '09:30', horaFin: '14:00' },
+        { diaSemana: 5, horaInicio: '16:00', horaFin: '23:00' },
+        { diaSemana: 6, horaInicio: '09:30', horaFin: '14:00' },
+        { diaSemana: 6, horaInicio: '16:00', horaFin: '23:00' },
+      ],
     },
   ];
 
   const comerciosCreados = new Map<string, string>();
   for (const comercio of comerciosDemo) {
-    const { id, userId, dni, email, nombre, apellido, ...datosComercio } =
-      comercio;
+    const {
+      id,
+      userId,
+      dni,
+      email,
+      nombre,
+      apellido,
+      logo,
+      portada,
+      horarios,
+      franjas,
+      ...datosComercio
+    } = comercio as typeof comercio & {
+      logo?: ImagenComercioSeed;
+      portada?: ImagenComercioSeed;
+      horarios: Array<{ diaSemana: number; horaInicio: string; horaFin: string }>;
+      franjas: Array<{ diaSemana: number; horaInicio: string; horaFin: string }>;
+    };
+
     await prisma.usuario.upsert({
       where: { email },
       update: {
         dni,
         nombre,
         apellido,
-        telefono: '+54 2901 555550',
+        telefono: datosComercio.telefono,
         fechaNacimiento: new Date('1988-04-15T00:00:00.000Z'),
         passwordHash: passwordDemoHash,
         rol: 'COMERCIANTE',
@@ -329,7 +725,7 @@ async function seedBase(prisma: PrismaClient): Promise<string> {
         nombre,
         apellido,
         email,
-        telefono: '+54 2901 555550',
+        telefono: datosComercio.telefono,
         fechaNacimiento: new Date('1988-04-15T00:00:00.000Z'),
         passwordHash: passwordDemoHash,
         rol: 'COMERCIANTE',
@@ -337,12 +733,19 @@ async function seedBase(prisma: PrismaClient): Promise<string> {
       },
     });
 
+    const logoUrl = logo
+      ? await prepararImagenSeed(logo)
+      : datosComercio.logoUrl;
+    const portadaUrl = portada
+      ? await prepararImagenSeed(portada)
+      : datosComercio.portadaUrl;
+
     const comercioCreado = await prisma.comercio.upsert({
       where: { userId },
       update: {
         ...datosComercio,
-        descripcion: DESCRIPCION_COMERCIO_DEMO,
-        logoUrl: LOGO_COMERCIO_DEMO,
+        logoUrl,
+        portadaUrl,
         estado: 'HABILITADO',
         mercadoPagoVinculado: true,
       },
@@ -350,16 +753,42 @@ async function seedBase(prisma: PrismaClient): Promise<string> {
         idComercio: id,
         userId,
         ...datosComercio,
-        descripcion: DESCRIPCION_COMERCIO_DEMO,
-        logoUrl: LOGO_COMERCIO_DEMO,
+        logoUrl,
+        portadaUrl,
         mercadoPagoVinculado: true,
         estado: 'HABILITADO',
       },
     });
+
+    await prisma.horarioAtencion.deleteMany({
+      where: { comercioId: comercioCreado.idComercio },
+    });
+    if (horarios.length > 0) {
+      await prisma.horarioAtencion.createMany({
+        data: horarios.map((horario) => ({
+          comercioId: comercioCreado.idComercio,
+          ...horario,
+        })),
+      });
+    }
+
+    await prisma.franjaRetiro.deleteMany({
+      where: { comercioId: comercioCreado.idComercio },
+    });
+    if (franjas.length > 0) {
+      await prisma.franjaRetiro.createMany({
+        data: franjas.map((franja) => ({
+          comercioId: comercioCreado.idComercio,
+          ...franja,
+          activa: true,
+        })),
+      });
+    }
+
     comerciosCreados.set(email, comercioCreado.idComercio);
   }
 
-  const ofertasDemo = [
+  const ofertasDemo: OfertaSeed[] = [
     {
       id: '00000000-0000-4000-8000-000000000151',
       comercio: 'comercio.centro@test.com',
@@ -405,12 +834,557 @@ async function seedBase(prisma: PrismaClient): Promise<string> {
       precioPublico: '1250.00',
       vencimiento: 5,
     },
+    {
+      id: '00000000-0000-4000-8000-000000000161',
+      comercio: 'panaderia.fueguina@test.com',
+      categoria: 'panes',
+      titulo: 'Pan de masa madre 700 g',
+      descripcion: 'Hogaza artesanal de masa madre, ideal para el día.',
+      precioLista: '2800.00',
+      precioBaseNeto: '1600.00',
+      precioPublico: '2000.00',
+      vencimiento: 2,
+      imagen: {
+        origen: 'hogaza_blanca_rebanado_de_masa_madre_1622_600x600.jpg',
+        archivo: 'seed-producto-panaderia-fueguina-pan-masa-madre.jpg',
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-000000000162',
+      comercio: 'panaderia.fueguina@test.com',
+      categoria: 'facturas-y-medialunas',
+      titulo: 'Medialunas de manteca x12',
+      descripcion: 'Docena de medialunas recién horneadas.',
+      precioLista: '5500.00',
+      precioBaseNeto: '3200.00',
+      precioPublico: '4000.00',
+      vencimiento: 1,
+      imagen: {
+        origen: 'imagen_medialunas.jpg',
+        archivo: 'seed-producto-panaderia-fueguina-medialunas.jpg',
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-000000000163',
+      comercio: 'panaderia.fueguina@test.com',
+      categoria: 'tortas',
+      titulo: 'Torta de chocolate familiar',
+      descripcion: 'Torta de chocolate con ganache para 8 porciones.',
+      precioLista: '12000.00',
+      precioBaseNeto: '7600.00',
+      precioPublico: '9500.00',
+      vencimiento: 3,
+      imagen: {
+        origen: 'torta.jpg',
+        archivo: 'seed-producto-panaderia-fueguina-torta-chocolate.jpg',
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-000000000164',
+      comercio: 'fiambreria.losandes@test.com',
+      categoria: 'jamones',
+      titulo: 'Jamón cocido Paladini 500 g',
+      descripcion: 'Jamón cocido feteado Paladini, listo para retirar.',
+      precioLista: '6500.00',
+      precioBaseNeto: '4000.00',
+      precioPublico: '5000.00',
+      vencimiento: 4,
+      imagen: {
+        origen: 'jamon_cocido.jpg',
+        archivo: 'seed-producto-fiambreria-los-andes-jamon-cocido.jpg',
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-000000000165',
+      comercio: 'fiambreria.losandes@test.com',
+      categoria: 'embutidos',
+      titulo: 'Salame Cagnoli 300 g',
+      descripcion: 'Salame Cagnoli picado grueso, sabor intenso.',
+      precioLista: '7000.00',
+      precioBaseNeto: '4400.00',
+      precioPublico: '5500.00',
+      vencimiento: 12,
+      imagen: {
+        origen: 'embutido.png',
+        archivo: 'seed-producto-fiambreria-los-andes-salame.png',
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-000000000166',
+      comercio: 'fiambreria.losandes@test.com',
+      categoria: 'picadas',
+      titulo: 'Picada para 4 personas',
+      descripcion: 'Tabla con quesos, jamón, salame y aceitunas.',
+      precioLista: '18000.00',
+      precioBaseNeto: '11200.00',
+      precioPublico: '14000.00',
+      vencimiento: 2,
+      imagen: {
+        origen: 'picada.jpg',
+        archivo: 'seed-producto-fiambreria-los-andes-picada.jpg',
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-000000000167',
+      comercio: 'distribuidora.beagle@test.com',
+      categoria: 'gaseosas',
+      titulo: 'Coca-Cola 2.25 L',
+      descripcion: 'Botella grande de Coca-Cola para compartir, bien fría.',
+      precioLista: '4200.00',
+      precioBaseNeto: '2400.00',
+      precioPublico: '3000.00',
+      vencimiento: 30,
+      imagen: {
+        origen: 'coca_cola.jpg',
+        archivo: 'seed-producto-distribuidora-beagle-coca-cola-2-25l.jpg',
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-000000000168',
+      comercio: 'distribuidora.beagle@test.com',
+      categoria: 'aguas-y-jugos',
+      titulo: 'Agua mineral Villavicencio 1.5 L',
+      descripcion: 'Agua mineral sin gas Villavicencio de 1,5 litros.',
+      precioLista: '1800.00',
+      precioBaseNeto: '960.00',
+      precioPublico: '1200.00',
+      vencimiento: 45,
+      imagen: {
+        origen: 'agua_villavicencio.jpeg',
+        archivo: 'seed-producto-distribuidora-beagle-agua-mineral-1-5l.jpeg',
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-000000000169',
+      comercio: 'distribuidora.beagle@test.com',
+      categoria: 'cervezas',
+      titulo: 'Cerveza Patagonia Amber Lager 500 ml',
+      descripcion: 'Cerveza Patagonia Amber Lager en botella de 500 ml.',
+      precioLista: '3500.00',
+      precioBaseNeto: '2000.00',
+      precioPublico: '2500.00',
+      vencimiento: 25,
+      imagen: {
+        origen: 'patagonia-lager-del-sur.jpeg',
+        archivo: 'seed-producto-distribuidora-beagle-cerveza-patagonia-500ml.jpeg',
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-00000000016a',
+      comercio: 'limpieza.austral@test.com',
+      categoria: 'detergentes',
+      titulo: 'Detergente Ala 750 ml',
+      descripcion: 'Detergente para vajilla Ala con alto rendimiento.',
+      precioLista: '3200.00',
+      precioBaseNeto: '1920.00',
+      precioPublico: '2400.00',
+      vencimiento: 180,
+      imagen: {
+        origen: 'ala.jpg',
+        archivo: 'seed-producto-limpieza-austral-detergente-ala-750ml.jpg',
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-00000000016b',
+      comercio: 'limpieza.austral@test.com',
+      categoria: 'limpiadores',
+      titulo: 'Limpiador Cif Multiuso 500 ml',
+      descripcion: 'Limpiador multiuso Cif para superficies del hogar.',
+      precioLista: '2900.00',
+      precioBaseNeto: '1680.00',
+      precioPublico: '2100.00',
+      vencimiento: 180,
+      imagen: {
+        origen: 'Limpiador-Cif-Antibacterial-2-En-1-500-Ml-Gatillo-2-240885.jpeg',
+        archivo: 'seed-producto-limpieza-austral-limpiador-cif-500ml.jpeg',
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-00000000016c',
+      comercio: 'limpieza.austral@test.com',
+      categoria: 'papel-higienico',
+      titulo: 'Papel higiénico Elite x4 rollos',
+      descripcion: 'Pack de 4 rollos de papel higiénico Elite doble hoja.',
+      precioLista: '4500.00',
+      precioBaseNeto: '2720.00',
+      precioPublico: '3400.00',
+      vencimiento: 365,
+      imagen: {
+        origen: 'papel_igienico.jpeg',
+        archivo: 'seed-producto-limpieza-austral-papel-higienico-elite-4.jpeg',
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-00000000016d',
+      comercio: 'kiosco.findelmundo@test.com',
+      categoria: 'chocolates',
+      titulo: 'Chocolate Milka con leche 100 g',
+      descripcion: 'Tableta de chocolate Milka con leche para merienda.',
+      precioLista: '2200.00',
+      precioBaseNeto: '1280.00',
+      precioPublico: '1600.00',
+      vencimiento: 60,
+      imagen: {
+        origen: 'milka.jpg',
+        archivo: 'seed-producto-kiosco-fin-del-mundo-chocolate-milka-100g.jpg',
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-00000000016e',
+      comercio: 'kiosco.findelmundo@test.com',
+      categoria: 'galletitas',
+      titulo: 'Galletitas Bagley Surtidas 300 g',
+      descripcion: 'Surtido de galletitas dulces Bagley para compartir.',
+      precioLista: '2600.00',
+      precioBaseNeto: '1520.00',
+      precioPublico: '1900.00',
+      vencimiento: 45,
+      imagen: {
+        origen: 'Galletitas-Surtido-Bagley-X398g-1-892707.jpeg',
+        archivo: 'seed-producto-kiosco-fin-del-mundo-galletitas-bagley-300g.jpeg',
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-00000000016f',
+      comercio: 'kiosco.findelmundo@test.com',
+      categoria: 'caramelos',
+      titulo: 'Caramelos Arcor Surtidos 500 g',
+      descripcion: 'Bolsa de caramelos Arcor surtidos para kiosco.',
+      precioLista: '3800.00',
+      precioBaseNeto: '2240.00',
+      precioPublico: '2800.00',
+      vencimiento: 120,
+      imagen: {
+        origen: 'caramelos_arcor.jpeg',
+        archivo: 'seed-producto-kiosco-fin-del-mundo-caramelos-arcor-500g.jpeg',
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-0000000001a1',
+      comercio: 'panaderia.fueguina@test.com',
+      categoria: 'panes',
+      titulo: 'Baguette artesanal 250 g',
+      descripcion: 'Baguette francesa crujiente, ideal para acompañar comidas.',
+      precioLista: '2200.00',
+      precioBaseNeto: '1280.00',
+      precioPublico: '1600.00',
+      vencimiento: 1,
+      imagen: {
+        origen: 'deliciosa-baguette-francesa-tabla.jpeg',
+        archivo: 'seed-producto-panaderia-fueguina-baguette.jpeg',
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-0000000001a2',
+      comercio: 'panaderia.fueguina@test.com',
+      categoria: 'facturas-y-medialunas',
+      titulo: 'Facturas surtidas x6',
+      descripcion: 'Surtido de facturas recién horneadas para compartir.',
+      precioLista: '4800.00',
+      precioBaseNeto: '2800.00',
+      precioPublico: '3500.00',
+      vencimiento: 1,
+      imagen: {
+        origen: 'facturas.jpeg',
+        archivo: 'seed-producto-panaderia-fueguina-facturas.jpeg',
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-0000000001a3',
+      comercio: 'panaderia.fueguina@test.com',
+      categoria: 'tortas',
+      titulo: 'Cheesecake de frutos rojos',
+      descripcion: 'Cheesecake cremoso con cobertura de frutos rojos.',
+      precioLista: '14000.00',
+      precioBaseNeto: '8800.00',
+      precioPublico: '11000.00',
+      vencimiento: 3,
+      imagen: {
+        origen: 'porcion_frutos_rojos.jpeg',
+        archivo: 'seed-producto-panaderia-fueguina-cheesecake.jpeg',
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-0000000001a4',
+      comercio: 'fiambreria.losandes@test.com',
+      categoria: 'jamones',
+      titulo: 'Jamón crudo feteado 200 g',
+      descripcion: 'Jamón crudo feteado fino, listo para picadas y sándwiches.',
+      precioLista: '9000.00',
+      precioBaseNeto: '5600.00',
+      precioPublico: '7000.00',
+      vencimiento: 6,
+      imagen: {
+        origen: 'jamon_crudo.jpg',
+        archivo: 'seed-producto-fiambreria-los-andes-jamon-crudo.jpg',
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-0000000001a5',
+      comercio: 'fiambreria.losandes@test.com',
+      categoria: 'embutidos',
+      titulo: 'Mortadela Paladini 500 g',
+      descripcion: 'Mortadela Paladini en pieza, ideal para sándwiches.',
+      precioLista: '5500.00',
+      precioBaseNeto: '3360.00',
+      precioPublico: '4200.00',
+      vencimiento: 10,
+      imagen: {
+        origen: 'Mortadela-Paladini-Familiar-X-300-Gr-Mortadela-Paladini-Familiar-300-Gr-1-2907.jpeg',
+        archivo: 'seed-producto-fiambreria-los-andes-mortadela.jpeg',
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-0000000001a6',
+      comercio: 'fiambreria.losandes@test.com',
+      categoria: 'quesos',
+      titulo: 'Queso tybo feteado 500 g',
+      descripcion: 'Queso tybo suave feteado para picadas y comidas.',
+      precioLista: '6800.00',
+      precioBaseNeto: '4160.00',
+      precioPublico: '5200.00',
+      vencimiento: 15,
+      imagen: {
+        origen: 'queso_tybo.jpeg',
+        archivo: 'seed-producto-fiambreria-los-andes-queso-tybo.jpeg',
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-0000000001a7',
+      comercio: 'distribuidora.beagle@test.com',
+      categoria: 'gaseosas',
+      titulo: 'Sprite 2.25 L',
+      descripcion: 'Gaseosa Sprite lima-limón botella de 2,25 litros.',
+      precioLista: '4200.00',
+      precioBaseNeto: '2400.00',
+      precioPublico: '3000.00',
+      vencimiento: 60,
+      imagen: {
+        origen: 'Gaseosa-Sprite-Lima-Lim-n-Botella-2-25L-1-74283.jpeg',
+        archivo: 'seed-producto-distribuidora-beagle-sprite-2-25l.jpeg',
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-0000000001a8',
+      comercio: 'distribuidora.beagle@test.com',
+      categoria: 'aguas-y-jugos',
+      titulo: 'Jugo Cepita naranja 1 L',
+      descripcion: 'Jugo de naranja Cepita, ideal para acompañar comidas.',
+      precioLista: '2600.00',
+      precioBaseNeto: '1520.00',
+      precioPublico: '1900.00',
+      vencimiento: 30,
+      imagen: {
+        origen: 'cepita-naranja-tentacion-15L-scaled.jpg',
+        archivo: 'seed-producto-distribuidora-beagle-jugo-cepita.jpg',
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-0000000001a9',
+      comercio: 'distribuidora.beagle@test.com',
+      categoria: 'vinos',
+      titulo: 'Vino Malbec Trapiche 750 ml',
+      descripcion: 'Vino tinto Malbec Trapiche, botella de 750 ml.',
+      precioLista: '8500.00',
+      precioBaseNeto: '5200.00',
+      precioPublico: '6500.00',
+      vencimiento: 365,
+      imagen: {
+        origen: 'botella-de-vino-trapiche-malbec-750ml-001.jpg',
+        archivo: 'seed-producto-distribuidora-beagle-vino-trapiche.jpg',
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-0000000001aa',
+      comercio: 'limpieza.austral@test.com',
+      categoria: 'limpiadores',
+      titulo: 'Lavandina Ayudín 1 L',
+      descripcion: 'Lavandina Ayudín clásica para limpieza y desinfección.',
+      precioLista: '2200.00',
+      precioBaseNeto: '1280.00',
+      precioPublico: '1600.00',
+      vencimiento: 365,
+      imagen: {
+        origen: 'lavandina.jpeg',
+        archivo: 'seed-producto-limpieza-austral-lavandina.jpeg',
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-0000000001ab',
+      comercio: 'limpieza.austral@test.com',
+      categoria: 'detergentes',
+      titulo: 'Suavizante Comfort 900 ml',
+      descripcion: 'Suavizante Comfort para ropa con fragancia duradera.',
+      precioLista: '3800.00',
+      precioBaseNeto: '2240.00',
+      precioPublico: '2800.00',
+      vencimiento: 365,
+      imagen: {
+        origen: 'suavizante.jpeg',
+        archivo: 'seed-producto-limpieza-austral-suavizante.jpeg',
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-0000000001ac',
+      comercio: 'limpieza.austral@test.com',
+      categoria: 'papel-higienico',
+      titulo: 'Servilletas Sussex x100',
+      descripcion: 'Pack de servilletas Sussex x100 para uso diario.',
+      precioLista: '2000.00',
+      precioBaseNeto: '1200.00',
+      precioPublico: '1500.00',
+      vencimiento: 365,
+      imagen: {
+        origen: 'servilletas.jpeg',
+        archivo: 'seed-producto-limpieza-austral-servilletas.jpeg',
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-0000000001ad',
+      comercio: 'kiosco.findelmundo@test.com',
+      categoria: 'chocolates',
+      titulo: 'Alfajor Milka mousse',
+      descripcion: 'Alfajor Milka mousse con cobertura de chocolate.',
+      precioLista: '1800.00',
+      precioBaseNeto: '1040.00',
+      precioPublico: '1300.00',
+      vencimiento: 60,
+      imagen: {
+        origen: 'alfajor_20milka_20super_20dulce_20leche.jpg',
+        archivo: 'seed-producto-kiosco-fin-del-mundo-alfajor-milka.jpg',
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-0000000001ae',
+      comercio: 'kiosco.findelmundo@test.com',
+      categoria: 'galletitas',
+      titulo: 'Galletitas Oreo 118 g',
+      descripcion: 'Galletitas Oreo rellenas, paquete de 118 g.',
+      precioLista: '2400.00',
+      precioBaseNeto: '1440.00',
+      precioPublico: '1800.00',
+      vencimiento: 90,
+      imagen: {
+        origen: 'oreos.webp',
+        archivo: 'seed-producto-kiosco-fin-del-mundo-oreo.webp',
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-0000000001af',
+      comercio: 'kiosco.findelmundo@test.com',
+      categoria: 'caramelos',
+      titulo: 'Chicles Beldent Infinit menta x14',
+      descripcion: 'Chicles Beldent Infinit sabor menta, pack x14.',
+      precioLista: '3000.00',
+      precioBaseNeto: '1760.00',
+      precioPublico: '2200.00',
+      vencimiento: 180,
+      imagen: {
+        origen: 'chicles-beldent-infinit-10142-menta-x7-unidades-menta.jpg',
+        archivo: 'seed-producto-kiosco-fin-del-mundo-chicles-beldent.jpg',
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-0000000001b1',
+      comercio: 'supermercado.unisur@test.com',
+      categoria: 'arroz-y-pastas',
+      titulo: 'Arroz Gallo Oro 1 kg',
+      descripcion: 'Arroz Gallo Oro grano largo fino, paquete de 1 kg.',
+      precioLista: '3000.00',
+      precioBaseNeto: '1760.00',
+      precioPublico: '2200.00',
+      vencimiento: 365,
+      imagen: {
+        origen: 'Arroz-Gallo-Oro-Estuche-x-1-Kg.webp',
+        archivo: 'seed-producto-supermercado-unisur-arroz-gallo.webp',
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-0000000001b2',
+      comercio: 'supermercado.unisur@test.com',
+      categoria: 'arroz-y-pastas',
+      titulo: 'Fideos Matarazzo tirabuzón 500 g',
+      descripcion: 'Fideos Matarazzo tirabuzón, paquete de 500 g.',
+      precioLista: '1900.00',
+      precioBaseNeto: '1120.00',
+      precioPublico: '1400.00',
+      vencimiento: 365,
+      imagen: {
+        origen: 'matarazzo-tirabuzon1-9e5b931729e38a770715843809254148-640-0.png',
+        archivo: 'seed-producto-supermercado-unisur-fideos-matarazzo.png',
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-0000000001b3',
+      comercio: 'supermercado.unisur@test.com',
+      categoria: 'harinas-y-legumbres',
+      titulo: 'Harina 0000 Pureza 1 kg',
+      descripcion: 'Harina de trigo 0000 Pureza, paquete de 1 kg.',
+      precioLista: '1600.00',
+      precioBaseNeto: '960.00',
+      precioPublico: '1200.00',
+      vencimiento: 240,
+      imagen: {
+        origen: 'arina.jpg',
+        archivo: 'seed-producto-supermercado-unisur-harina-pureza.jpg',
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-0000000001b4',
+      comercio: 'supermercado.unisur@test.com',
+      categoria: 'leches',
+      titulo: 'Leche La Serenísima 1 L',
+      descripcion: 'Leche entera La Serenísima clásica, sachet de 1 litro.',
+      precioLista: '1700.00',
+      precioBaseNeto: '1040.00',
+      precioPublico: '1300.00',
+      vencimiento: 20,
+      imagen: {
+        origen: 'Leche-Entera-Clasica-La-Serenisima-Sachet-1-L-2-500174.jpeg',
+        archivo: 'seed-producto-supermercado-unisur-leche-serenisima.jpeg',
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-0000000001b5',
+      comercio: 'supermercado.unisur@test.com',
+      categoria: 'quesos',
+      titulo: 'Queso cremoso La Paulina 500 g',
+      descripcion: 'Queso cremoso La Paulina para picadas y comidas.',
+      precioLista: '7500.00',
+      precioBaseNeto: '4640.00',
+      precioPublico: '5800.00',
+      vencimiento: 25,
+      imagen: {
+        origen: 'queso_cremoso.jpeg',
+        archivo: 'seed-producto-supermercado-unisur-queso-cremoso.jpeg',
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-0000000001b6',
+      comercio: 'supermercado.unisur@test.com',
+      categoria: 'aceites-y-conservas',
+      titulo: 'Aceite Cañuelas 1.5 L',
+      descripcion: 'Aceite Cañuelas de 1,5 litros para cocina diaria.',
+      precioLista: '5600.00',
+      precioBaseNeto: '3360.00',
+      precioPublico: '4200.00',
+      vencimiento: 365,
+      imagen: {
+        origen: 'aceite.jpg',
+        archivo: 'seed-producto-supermercado-unisur-aceite.jpg',
+      },
+    },
   ];
 
   for (const oferta of ofertasDemo) {
     const comercioId = comerciosCreados.get(oferta.comercio);
     if (!comercioId)
       throw new Error(`Falta comercio demo ${oferta.comercio}`);
+
+    const imagen = oferta.imagen
+      ? await prepararImagenSeed(oferta.imagen)
+      : '/uploads/producto-test.png';
+
     await prisma.producto.upsert({
       where: { idProducto: oferta.id },
       update: {
@@ -425,7 +1399,7 @@ async function seedBase(prisma: PrismaClient): Promise<string> {
         precioPublico: oferta.precioPublico,
         comisionMenorcostTasaAplicada: COMISION_MENORCOST_INICIAL,
         tasaMpEstimadaAplicada: '0.0650',
-        imagen: '/uploads/producto-test.png',
+        imagen,
         estado: 'ACTIVO',
       },
       create: {
@@ -441,7 +1415,7 @@ async function seedBase(prisma: PrismaClient): Promise<string> {
         precioPublico: oferta.precioPublico,
         comisionMenorcostTasaAplicada: COMISION_MENORCOST_INICIAL,
         tasaMpEstimadaAplicada: '0.0650',
-        imagen: '/uploads/producto-test.png',
+        imagen,
         estado: 'ACTIVO',
       },
     });
@@ -553,7 +1527,7 @@ async function seedBase(prisma: PrismaClient): Promise<string> {
   );
   console.log(`Cliente: ${clienteDemo.email} / ${PASSWORD_DEMO}`);
   console.log(
-    'Comercios: comercio.centro@test.com y comercio.barrio@test.com / Password123',
+    'Comercios demo: comercio.centro@test.com, comercio.barrio@test.com, panaderia.fueguina@test.com, fiambreria.losandes@test.com, distribuidora.beagle@test.com, limpieza.austral@test.com, kiosco.findelmundo@test.com / Password123',
   );
   console.log('Comercio CU-2.07: comerciante-cu207@test.com / Password123');
 
