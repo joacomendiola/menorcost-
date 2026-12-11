@@ -9,6 +9,7 @@ interface MapaUbicacionProps {
   longitud: number;
   onChange: (latitud: number, longitud: number) => void;
   onDireccion?: (detalle: PlacesDetalle) => void;
+  alto?: number;
 }
 
 export function MapaUbicacion({
@@ -16,6 +17,7 @@ export function MapaUbicacion({
   longitud,
   onChange,
   onDireccion,
+  alto = 240,
 }: MapaUbicacionProps) {
   const contenedor = useRef<HTMLDivElement>(null);
   const mapa = useRef<Map | null>(null);
@@ -113,7 +115,7 @@ export function MapaUbicacion({
       <div
         className="panel panel--warn"
         style={{
-          height: 240,
+          height: alto,
           width: '100%',
           borderRadius: 12,
           display: 'grid',
@@ -130,7 +132,7 @@ export function MapaUbicacion({
     <div
       className="mapa-ubicacion"
       style={{
-        height: 240,
+        height: alto,
         width: '100%',
         borderRadius: 12,
         overflow: 'hidden',
@@ -139,7 +141,7 @@ export function MapaUbicacion({
     >
       <div
         ref={contenedor}
-        style={{ height: 240, width: '100%', borderRadius: 12 }}
+        style={{ height: alto, width: '100%', borderRadius: 12 }}
         aria-label="Mapa de la dirección"
       />
 

@@ -1,50 +1,30 @@
 import {
   Button,
-  Group,
   Loader,
-  Stack,
-  Switch,
   Textarea,
   TextInput,
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useEffect, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { MapaUbicacion } from '../components/MapaUbicacion';
-import { ApiError } from '../api';
+import { Link, useNavigate } from 'react-router-dom';
+import { ApiError, reputacionApi, type ReputacionComercio } from '../api';
 import { useAuth } from '../auth/contexto';
-import { BuscadorComercio } from './BuscadorComercio';
-import { MercadoPagoBoton } from './MercadoPagoBoton';
+import { MapaComercio } from './MapaComercio';
 import {
   comerciosApi,
   resolverImagen,
   type Comercio,
   type ComercioPayload,
   type EstadoComercio,
-  type PlacesDetalle,
-  type TipoImagenComercio,
 } from './api';
 import { DIAS, formatearRango, ORDEN_DIAS } from './configuracion';
 import './comercios.css';
 
 interface FormularioComercio {
   nombreFantasia: string;
-  razonSocial: string;
-  cuit: string;
   telefono: string;
   descripcion: string;
-  logoUrl: string;
-  portadaUrl: string;
-  calle: string;
-  numero: string;
-  piso: string;
-  localidad: string;
-  provincia: string;
-  codigoPostal: string;
-  latitud: number;
-  longitud: number;
-  googlePlaceId: string;
 }
 
 const ESTADOS: Record<EstadoComercio, { etiqueta: string; clase: string }> = {
@@ -61,34 +41,12 @@ const ESTADOS: Record<EstadoComercio, { etiqueta: string; clase: string }> = {
   ELIMINADO: { etiqueta: 'Cuenta eliminada', clase: 'comercio-estado--malo' },
 };
 
-const MAX_IMAGEN = 5 * 1024 * 1024;
-const TIPOS_IMAGEN = ['image/jpeg', 'image/png'];
-
-function validarImagen(file: File): string | null {
-  if (!TIPOS_IMAGEN.includes(file.type)) {
-    return 'Elegí una imagen JPG o PNG.';
-  }
-
-  if (file.size > MAX_IMAGEN) {
-    return 'La imagen no puede superar los 5 MB.';
-  }
-
-  return null;
-}
-
 interface ImagenComercioProps {
   etiqueta: string;
   url: string | null;
-  subiendo: boolean;
-  onArchivo: (file: File) => void;
 }
 
-function ImagenComercio({
-  etiqueta,
-  url,
-  subiendo,
-  onArchivo,
-}: ImagenComercioProps) {
+function ImagenComercio({ etiqueta, url }: ImagenComercioProps) {
   const imagen = resolverImagen(url);
 
   return (
@@ -101,21 +59,6 @@ function ImagenComercio({
           <span className="muted">Sin imagen</span>
         )}
       </div>
-      <label className={`chip${subiendo ? ' chip--disabled' : ''}`}>
-        {subiendo ? 'Subiendo…' : 'Subir imagen'}
-        <input
-          type="file"
-          accept="image/jpeg,image/png"
-          hidden
-          disabled={subiendo}
-          onChange={(event) => {
-            const file = event.currentTarget.files?.[0];
-            event.currentTarget.value = '';
-            if (file) onArchivo(file);
-          }}
-        />
-      </label>
-      <p className="help">JPG o PNG, hasta 5 MB.</p>
     </div>
   );
 }
@@ -123,21 +66,8 @@ function ImagenComercio({
 function aFormulario(comercio: Comercio): FormularioComercio {
   return {
     nombreFantasia: comercio.nombreFantasia,
-    razonSocial: comercio.razonSocial,
-    cuit: comercio.cuit,
     telefono: comercio.telefono,
     descripcion: comercio.descripcion ?? '',
-    logoUrl: comercio.logoUrl ?? '',
-    portadaUrl: comercio.portadaUrl ?? '',
-    calle: comercio.calle,
-    numero: comercio.numero,
-    piso: comercio.piso ?? '',
-    localidad: comercio.localidad,
-    provincia: comercio.provincia,
-    codigoPostal: comercio.codigoPostal ?? '',
-    latitud: Number(comercio.latitud),
-    longitud: Number(comercio.longitud),
-    googlePlaceId: comercio.googlePlaceId,
   };
 }
 
@@ -155,11 +85,8 @@ export function PerfilComercioPage() {
   const [errorCarga, setErrorCarga] = useState('');
   const [recargar, setRecargar] = useState(0);
   const [guardando, setGuardando] = useState(false);
-  const [cambiandoApertura, setCambiandoApertura] = useState(false);
   const [errorFormulario, setErrorFormulario] = useState('');
-  const [editandoUbicacion, setEditandoUbicacion] = useState(false);
-  const [subiendoImagen, setSubiendoImagen] =
-    useState<TipoImagenComercio | null>(null);
+  const [reputacion, setReputacion] = useState<ReputacionComercio | null>(null);
 
   useEffect(() => {
     if (!token) return;
@@ -179,6 +106,14 @@ export function PerfilComercioPage() {
         setComercio(data);
         setFormulario(aFormulario(data));
         setErrorCarga('');
+        void reputacionApi
+          .obtenerMiReputacion(token!, { limit: 1 })
+          .then((resultado) => {
+            if (activo) setReputacion(resultado);
+          })
+          .catch(() => {
+            if (activo) setReputacion(null);
+          });
       } catch (err) {
         if (!activo) return;
         if (err instanceof ApiError && err.status === 401) {
@@ -210,105 +145,10 @@ export function PerfilComercioPage() {
     };
   }
 
-  function seleccionarUbicacion(detalle: PlacesDetalle) {
-    setFormulario((prev) =>
-      prev
-        ? {
-            ...prev,
-            calle: detalle.calle || detalle.direccion,
-            numero: detalle.numero,
-            localidad: detalle.localidad || prev.localidad,
-            provincia: detalle.provincia || prev.provincia,
-            codigoPostal: detalle.codigoPostal || prev.codigoPostal,
-            latitud: detalle.latitud,
-            longitud: detalle.longitud,
-            googlePlaceId: detalle.placeId,
-          }
-        : prev,
-    );
-    setEditandoUbicacion(false);
+  function descartarCambios() {
+    if (!comercio) return;
+    setFormulario(aFormulario(comercio));
     setErrorFormulario('');
-    notifications.show({
-      color: 'green',
-      message: 'Ubicación actualizada. Guardá los cambios para confirmarla.',
-    });
-  }
-
-  function completarDesdeMapa(detalle: PlacesDetalle) {
-    setFormulario((prev) =>
-      prev
-        ? {
-            ...prev,
-            calle: detalle.calle || detalle.direccion || prev.calle,
-            numero: detalle.numero || prev.numero,
-            localidad: detalle.localidad || prev.localidad,
-            provincia: detalle.provincia || prev.provincia,
-            codigoPostal: detalle.codigoPostal || prev.codigoPostal,
-          }
-        : prev,
-    );
-    setErrorFormulario('');
-  }
-
-  async function cambiarApertura(abierto: boolean) {
-    if (!token) return;
-    setCambiandoApertura(true);
-
-    try {
-      const resultado = await comerciosApi.cambiarApertura(token, abierto);
-      setComercio((prev) =>
-        prev ? { ...prev, abierto: resultado.abierto } : prev,
-      );
-      notifications.show({
-        message: resultado.abierto
-          ? 'Tu comercio figura abierto.'
-          : 'Tu comercio figura cerrado.',
-      });
-    } catch (err) {
-      notifications.show({
-        color: 'red',
-        message: mensajeError(err, 'No pudimos cambiar el estado del local.'),
-      });
-    } finally {
-      setCambiandoApertura(false);
-    }
-  }
-
-  async function subirImagen(tipo: TipoImagenComercio, file: File) {
-    if (!token) return;
-
-    const errorImagen = validarImagen(file);
-    if (errorImagen) {
-      notifications.show({ color: 'red', message: errorImagen });
-      return;
-    }
-
-    setSubiendoImagen(tipo);
-
-    try {
-      const actualizado = await comerciosApi.subirImagen(token, tipo, file);
-      setComercio(actualizado);
-      setFormulario(aFormulario(actualizado));
-      notifications.show({
-        color: 'green',
-        message:
-          tipo === 'logo'
-            ? 'Logo actualizado correctamente.'
-            : 'Portada actualizada correctamente.',
-      });
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 401) {
-        cerrarSesion();
-        navigate('/login', { replace: true });
-        return;
-      }
-      notifications.show({
-        color: 'red',
-        message: mensajeError(err, 'No pudimos subir la imagen.'),
-      });
-    } finally {
-      setSubiendoImagen(null);
-    }
   }
 
   async function guardar(event: FormEvent) {
@@ -319,45 +159,16 @@ export function PerfilComercioPage() {
       setErrorFormulario('El nombre de fantasía es obligatorio.');
       return;
     }
-    if (formulario.razonSocial.trim().length < 2) {
-      setErrorFormulario('La razón social es obligatoria.');
-      return;
-    }
-    const cuit = formulario.cuit.replace(/\D/g, '');
-    if (!/^\d{11}$/.test(cuit)) {
-      setErrorFormulario('El CUIT debe tener 11 dígitos.');
-      return;
-    }
+
     if (formulario.telefono.trim().length < 6) {
       setErrorFormulario('Ingresá un teléfono de contacto.');
-      return;
-    }
-    if (!formulario.calle.trim() || !formulario.numero.trim()) {
-      setErrorFormulario('Completá la calle y el número.');
-      return;
-    }
-    if (!formulario.localidad.trim() || !formulario.provincia.trim()) {
-      setErrorFormulario('Completá la localidad y la provincia.');
       return;
     }
 
     const payload: Partial<ComercioPayload> = {
       nombreFantasia: formulario.nombreFantasia.trim(),
-      razonSocial: formulario.razonSocial.trim(),
-      cuit,
       telefono: formulario.telefono.trim(),
       descripcion: formulario.descripcion.trim() || undefined,
-      calle: formulario.calle.trim(),
-      numero: formulario.numero.trim(),
-      piso: formulario.piso.trim() || undefined,
-      localidad: formulario.localidad.trim(),
-      provincia: formulario.provincia.trim(),
-      codigoPostal: formulario.codigoPostal.trim() || undefined,
-      latitud: formulario.latitud,
-      longitud: formulario.longitud,
-      googlePlaceId: formulario.googlePlaceId,
-      logoUrl: formulario.logoUrl.trim() || undefined,
-      portadaUrl: formulario.portadaUrl.trim() || undefined,
     };
 
     setGuardando(true);
@@ -424,14 +235,23 @@ export function PerfilComercioPage() {
     dia,
     horarios: comercio.horarios.filter((horario) => horario.diaSemana === dia),
   })).filter(({ horarios }) => horarios.length > 0);
+  const direccionRetiro = [
+    comercio.calle,
+    comercio.numero,
+    comercio.piso ? `Piso ${comercio.piso}` : null,
+    comercio.localidad,
+  ]
+    .filter(Boolean)
+    .join(', ');
 
   return (
-    <main className="comercio-page">
-      <button type="button" className="chip" onClick={() => navigate(-1)}>
-        ← Volver
-      </button>
+    <main className="comercio-page comercio-page--perfil">
+      <header className="comercio-editor__intro">
+        <h1>Mi local</h1>
+        <p>Actualizá la información pública, el punto de retiro y la disponibilidad de tu comercio.</p>
+      </header>
 
-      <div className="card comercio-cabecera" style={{ marginTop: 14 }}>
+      <section className="card comercio-cabecera comercio-editor__profile">
         <div
           className="comercio-portada"
           style={portada ? { backgroundImage: `url(${portada})` } : undefined}
@@ -454,275 +274,214 @@ export function PerfilComercioPage() {
               <span className={`comercio-estado ${estado.clase}`}>
                 {estado.etiqueta}
               </span>
-              <span className="muted">
-                {comercio.calle} {comercio.numero}, {comercio.localidad}
-              </span>
+              {reputacion && reputacion.totalResenas > 0 ? (
+                <span className="comercio-editor__reputacion">
+                  ★ {reputacion.promedio.toFixed(1)} ({reputacion.totalResenas}{' '}
+                  reseña{reputacion.totalResenas === 1 ? '' : 's'})
+                </span>
+              ) : (
+                <span className="muted">Sin reseñas</span>
+              )}
             </div>
-          </div>
-          {token && (
-            <MercadoPagoBoton
-              token={token}
-              vinculado={comercio.mercadoPagoVinculado}
-              habilitado={comercio.estado === 'HABILITADO'}
-              onCambio={() => setRecargar((valor) => valor + 1)}
-            />
-          )}
-        </div>
-      </div>
-
-      <div className="card">
-        <Group justify="space-between" align="center">
-          <div>
-            <h3>Apertura del local</h3>
-            <p className="help">
-              Los clientes solo pueden comprar si el local figura abierto.
+            <p className="comercio-editor__profile-meta">
+              {direccionRetiro} · {comercio.razonSocial} · CUIT: {comercio.cuit}
             </p>
           </div>
-          <Switch
-            size="md"
-            label={comercio.abierto ? 'Abierto' : 'Cerrado'}
-            checked={comercio.abierto}
-            disabled={cambiandoApertura}
-            onChange={(event) =>
-              void cambiarApertura(event.currentTarget.checked)
-            }
-          />
-        </Group>
-
-        <div className="comercio-acciones">
-          <div className="comercio-acciones__grupo">
-            <Button
-              variant="default"
-              onClick={() => navigate('/comercios/horarios')}
-            >
-              Configurar horarios y franjas
-            </Button>
+          <div className="comercio-cabecera__acciones">
             {comercio.estado === 'HABILITADO' && (
-              <Button
-                variant="default"
-                onClick={() => navigate(`/comercios/${comercio.id}`)}
+              <Link
+                className="comercio-editor__public-link"
+                to={`/comercios/${comercio.id}`}
               >
-                Ver tienda pública
-              </Button>
+                Ver tienda pública <span aria-hidden="true">↗</span>
+              </Link>
             )}
           </div>
         </div>
-      </div>
+      </section>
 
-      <div className="card">
-        <h3 style={{ marginBottom: 8 }}>Horarios de atención</h3>
-        {horariosPorDia.length === 0 ? (
-          <p className="muted">Todavía no configuraste horarios.</p>
-        ) : (
-          <div>
-            {horariosPorDia.map(({ dia, horarios }) => (
-              <div key={dia} className="comercio-preview__fila">
-                <span>{DIAS[dia]}</span>
-                <span>
-                  {horarios
-                    .map((horario) => formatearRango(horario))
-                    .join(' · ')}
+      <form className="comercio-editor" onSubmit={guardar}>
+        <div className="comercio-editor__layout">
+          <div className="comercio-editor__column">
+            <section className="card comercio-editor__card">
+              <div className="comercio-editor__section-title">
+                <h2>Datos del comercio</h2>
+              </div>
+              <div className="grid-2">
+                <TextInput
+                  label="Nombre visible"
+                  required
+                  value={formulario.nombreFantasia}
+                  onChange={campo('nombreFantasia')}
+                />
+                <TextInput
+                  label="Teléfono de contacto"
+                  required
+                  value={formulario.telefono}
+                  onChange={campo('telefono')}
+                />
+              </div>
+              <Textarea
+                label="Descripción"
+                autosize
+                minRows={3}
+                placeholder="Contá qué ofrece tu comercio"
+                value={formulario.descripcion}
+                onChange={campo('descripcion')}
+              />
+              <div className="comercio-editor__images">
+                <ImagenComercio
+                  etiqueta="Logo del comercio"
+                  url={comercio.logoUrl}
+                />
+                <ImagenComercio
+                  etiqueta="Foto de portada"
+                  url={comercio.portadaUrl}
+                />
+              </div>
+            </section>
+
+            <section className="card comercio-editor__card">
+              <div className="comercio-editor__section-title">
+                <h2>Ubicación de retiro</h2>
+              </div>
+              <p className="comercio-editor__address">
+                <span aria-hidden="true">⌖</span>
+                {direccionRetiro || 'Dirección no informada'}
+              </p>
+              <div className="comercio-editor__map">
+                <MapaComercio
+                  latitud={Number(comercio.latitud)}
+                  longitud={Number(comercio.longitud)}
+                  alto={150}
+                />
+              </div>
+              <p className="help comercio-editor__map-help">
+                Ubicación registrada para el retiro de pedidos.
+              </p>
+            </section>
+          </div>
+
+          <div className="comercio-editor__column">
+            <section className="card comercio-editor__card">
+              <div className="comercio-editor__section-title">
+                <h2>Estado del local</h2>
+              </div>
+              <div className="comercio-editor__status-row">
+                <span
+                  className={`comercio-editor__live ${
+                    comercio.abierto ? 'is-open' : 'is-closed'
+                  }`}
+                >
+                  <span aria-hidden="true">●</span>
+                  {comercio.abierto ? 'Local abierto · En vivo' : 'Local cerrado'}
                 </span>
               </div>
-            ))}
-          </div>
-        )}
+              <p className="help">
+                Los clientes pueden reservar ofertas cuando el local figura abierto.
+              </p>
+            </section>
 
-        <h3 style={{ margin: '18px 0 8px' }}>Franjas de retiro</h3>
-        {comercio.franjas.length === 0 ? (
-          <p className="muted">Todavía no configuraste franjas de retiro.</p>
-        ) : (
-          <div>
-            {ORDEN_DIAS.map((dia) => {
-              const delDia = comercio.franjas.filter(
-                (franja) => franja.diaSemana === dia,
-              );
-              if (delDia.length === 0) return null;
-
-              return (
-                <div key={dia} className="comercio-preview__fila">
-                  <span>{DIAS[dia]}</span>
-                  <span>
-                    {delDia
-                      .map(
-                        (franja) =>
-                          `${formatearRango(franja)}${franja.activa ? '' : ' (inactiva)'}`,
-                      )
-                      .join(' · ')}
-                  </span>
+            <section className="card comercio-editor__card">
+              <div className="comercio-editor__section-title">
+                <h2>Horarios de atención</h2>
+              </div>
+              {horariosPorDia.length === 0 ? (
+                <p className="comercio-vacio">Todavía no configuraste horarios.</p>
+              ) : (
+                <div className="comercio-editor__schedule">
+                  {horariosPorDia.map(({ dia, horarios }) => (
+                    <div key={dia} className="comercio-editor__schedule-row">
+                      <span>{DIAS[dia]}</span>
+                      <span>
+                        {horarios
+                          .map((horario) => formatearRango(horario))
+                          .join(' · ')}{' '}
+                        hs
+                      </span>
+                    </div>
+                  ))}
                 </div>
-              );
-            })}
+              )}
+            </section>
+
+            <section className="card comercio-editor__card">
+              <div className="comercio-editor__section-title">
+                <h2>Franjas de retiro</h2>
+              </div>
+              {comercio.franjas.length === 0 ? (
+                <p className="comercio-vacio">
+                  Todavía no configuraste franjas de retiro.
+                </p>
+              ) : (
+                <div className="comercio-editor__schedule">
+                  {ORDEN_DIAS.map((dia) => {
+                    const delDia = comercio.franjas.filter(
+                      (franja) => franja.diaSemana === dia,
+                    );
+                    if (delDia.length === 0) return null;
+
+                    return (
+                      <div key={dia} className="comercio-editor__schedule-row">
+                        <span>{DIAS[dia]}</span>
+                        <span>
+                          {delDia
+                            .map(
+                              (franja) =>
+                                `${formatearRango(franja)}${franja.activa ? '' : ' (inactiva)'}`,
+                            )
+                            .join(' · ')}{' '}
+                          hs
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+              <p className="help">
+                Horarios disponibles para que los clientes retiren sus pedidos.
+              </p>
+            </section>
+
+            <section className="card comercio-editor__card">
+              <div className="comercio-editor__section-title">
+                <h2>Medio de cobro</h2>
+              </div>
+              <span
+                className={`comercio-editor__payment ${
+                  comercio.mercadoPagoVinculado ? 'is-connected' : 'is-missing'
+                }`}
+              >
+                {comercio.mercadoPagoVinculado
+                  ? 'Mercado Pago vinculado · Split Payment activo'
+                  : 'Mercado Pago sin vincular'}
+              </span>
+              <p className="help">
+                Los cobros y acreditaciones se gestionan desde tu cuenta vinculada.
+              </p>
+            </section>
           </div>
+        </div>
+
+        {errorFormulario && (
+          <p className="comercio-editor__error" role="alert">
+            {errorFormulario}
+          </p>
         )}
-      </div>
 
-      <form className="card" onSubmit={guardar}>
-        <Stack gap={14}>
-          <h3>Datos del comercio</h3>
-
-          <div className="grid-2">
-            <TextInput
-              label="Nombre de fantasía"
-              required
-              value={formulario.nombreFantasia}
-              onChange={campo('nombreFantasia')}
-            />
-            <TextInput
-              label="Razón social"
-              required
-              value={formulario.razonSocial}
-              onChange={campo('razonSocial')}
-            />
-          </div>
-
-          <div className="grid-2">
-            <TextInput
-              label="CUIT"
-              description="Con o sin guiones."
-              required
-              maxLength={13}
-              value={formulario.cuit}
-              onChange={campo('cuit')}
-            />
-            <TextInput
-              label="Teléfono"
-              required
-              value={formulario.telefono}
-              onChange={campo('telefono')}
-            />
-          </div>
-
-          <Textarea
-            label="Descripción"
-            autosize
-            minRows={3}
-            placeholder="Contá qué ofrece tu comercio"
-            value={formulario.descripcion}
-            onChange={campo('descripcion')}
-          />
-
-          <div className="grid-2">
-            <ImagenComercio
-              etiqueta="Logo"
-              url={formulario.logoUrl}
-              subiendo={subiendoImagen === 'logo'}
-              onArchivo={(file) => void subirImagen('logo', file)}
-            />
-            <ImagenComercio
-              etiqueta="Portada"
-              url={formulario.portadaUrl}
-              subiendo={subiendoImagen === 'portada'}
-              onArchivo={(file) => void subirImagen('portada', file)}
-            />
-          </div>
-
-          <h3 style={{ marginTop: 6 }}>Ubicación</h3>
-
+        <div className="comercio-editor__footer">
           <Button
             type="button"
             variant="default"
-            onClick={() => setEditandoUbicacion((prev) => !prev)}
+            disabled={guardando}
+            onClick={descartarCambios}
           >
-            {editandoUbicacion
-              ? 'Ocultar buscador de direcciones'
-              : 'Buscar dirección con OpenStreetMap'}
+            Descartar cambios
           </Button>
-
-          {editandoUbicacion && (
-            <BuscadorComercio
-              token={token!}
-              onSeleccion={seleccionarUbicacion}
-            />
-          )}
-
-          <MapaUbicacion
-            latitud={formulario.latitud}
-            longitud={formulario.longitud}
-            onChange={(latitud, longitud) =>
-              setFormulario((prev) =>
-                prev ? { ...prev, latitud, longitud } : prev,
-              )
-            }
-            onDireccion={completarDesdeMapa}
-          />
-
-          <p className="help" style={{ margin: 0 }}>
-            Arrastrá el pin o tocá el mapa: la dirección se completa
-            automáticamente cuando OpenStreetMap la conoce.
-          </p>
-
-          <div className="grid-2">
-            <TextInput
-              label="Calle"
-              required
-              value={formulario.calle}
-              onChange={campo('calle')}
-            />
-            <div className="grid-2">
-              <TextInput
-                label="Número"
-                required
-                value={formulario.numero}
-                onChange={campo('numero')}
-              />
-              <TextInput
-                label="Piso / Depto"
-                placeholder="Opcional"
-                value={formulario.piso}
-                onChange={campo('piso')}
-              />
-            </div>
-          </div>
-
-          <div className="grid-2">
-            <TextInput
-              label="Localidad"
-              required
-              value={formulario.localidad}
-              onChange={campo('localidad')}
-            />
-            <div className="grid-2">
-              <TextInput
-                label="Provincia"
-                required
-                value={formulario.provincia}
-                onChange={campo('provincia')}
-              />
-              <TextInput
-                label="Código postal"
-                placeholder="Opcional"
-                value={formulario.codigoPostal}
-                onChange={campo('codigoPostal')}
-              />
-            </div>
-          </div>
-
-          <div className="grid-2">
-            <TextInput
-              label="Latitud"
-              value={formulario.latitud.toFixed(6)}
-              disabled
-            />
-            <TextInput
-              label="Longitud"
-              value={formulario.longitud.toFixed(6)}
-              disabled
-            />
-          </div>
-
-          {errorFormulario && (
-            <p style={{ color: 'var(--bad)', fontSize: 13 }} role="alert">
-              {errorFormulario}
-            </p>
-          )}
-
-          <Group justify="flex-end">
-            <Button type="submit" loading={guardando}>
-              Guardar cambios
-            </Button>
-          </Group>
-        </Stack>
+          <Button type="submit" loading={guardando}>
+            Guardar cambios
+          </Button>
+        </div>
       </form>
     </main>
   );
