@@ -366,4 +366,38 @@ export class PrismaOfferReservationsAdapter implements OfferReservations {
 
     return result._sum.cantidad ?? 0;
   }
+
+  async getReservedUnitsByOfferForOwner(
+    userId: string,
+  ): Promise<Map<string, number>> {
+    const results = await this.prisma.pedidoItem.groupBy({
+      by: ['productoId'],
+      where: {
+        producto: {
+          is: {
+            comercio: {
+              is: { userId },
+            },
+          },
+        },
+        pedido: {
+          is: {
+            estado: 'PENDIENTE_DE_RETIRO',
+          },
+        },
+      },
+      _sum: {
+        cantidad: true,
+      },
+    });
+
+    const reservedUnitsByOffer = new Map<string, number>();
+    for (const result of results) {
+      reservedUnitsByOffer.set(
+        result.productoId,
+        result._sum.cantidad ?? 0,
+      );
+    }
+    return reservedUnitsByOffer;
+  }
 }

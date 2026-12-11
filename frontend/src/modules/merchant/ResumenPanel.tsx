@@ -214,6 +214,7 @@ export function ResumenPanel() {
         <Metrica valor={resumen?.pausadas ?? 0} etiqueta="Pausadas" />
         <Metrica valor={resumen?.proximasAVencer ?? 0} etiqueta="Próximas a vencer" />
         <Metrica valor={resumen?.sinStock ?? 0} etiqueta="Sin stock" />
+        <Metrica valor={resumen?.unidadesReservadas ?? 0} etiqueta="Unidades reservadas" />
         <Metrica
           valor={
             reputacion && reputacion.totalResenas > 0

@@ -20,6 +20,7 @@ export interface OfferAccess {
 export interface OfferReservations {
   getReservedUnitsForOffer(offerId: string): Promise<number>;
   getReservedUnitsForOwner(userId: string): Promise<number>;
+  getReservedUnitsByOfferForOwner(userId: string): Promise<Map<string, number>>;
 }
 
 export interface OfferCategories {
@@ -52,6 +53,9 @@ export interface OfferDetails {
   tasaMpEstimadaAplicada: string;
   imagen: string;
   estado: OfferStatus;
+}
+export interface OfferWithReservations extends OfferDetails {
+  unidadesReservadas: number;
 }
 export interface OfferDashboardSummary {
   total: number;
