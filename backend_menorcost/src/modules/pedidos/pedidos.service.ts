@@ -436,6 +436,7 @@ const SELECT_PEDIDO_COMERCIO = {
   fecha_entrega: true,
   total: true,
   usuario: { select: { nombre: true, apellido: true } },
+  franjaHoraria: { select: { horaInicio: true, horaFin: true } },
   pagos: {
     orderBy: { createdAt: 'desc' as const },
     take: 1,
@@ -443,7 +444,11 @@ const SELECT_PEDIDO_COMERCIO = {
   },
   items: {
     orderBy: { nroLinea: 'asc' as const },
-    select: { cantidad: true, nombreHistorico: true },
+    select: {
+      cantidad: true,
+      nombreHistorico: true,
+      producto: { select: { imagen: true } },
+    },
   },
 } as const;
 
@@ -455,8 +460,13 @@ interface PedidoComercioRow {
   fecha_entrega: Date | null;
   total: Prisma.Decimal;
   usuario: { nombre: string; apellido: string } | null;
+  franjaHoraria: { horaInicio: string; horaFin: string } | null;
   pagos: Array<{ estado: string }>;
-  items: Array<{ cantidad: number; nombreHistorico: string }>;
+  items: Array<{
+    cantidad: number;
+    nombreHistorico: string;
+    producto: { imagen: string } | null;
+  }>;
 }
 
 function aPedidoComercio(pedido: PedidoComercioRow): PedidoComercio {
@@ -471,9 +481,13 @@ function aPedidoComercio(pedido: PedidoComercioRow): PedidoComercio {
       ? { nombre: pedido.usuario.nombre, apellido: pedido.usuario.apellido }
       : null,
     pagoEstado: pedido.pagos[0]?.estado ?? null,
+    franjaHorario: pedido.franjaHoraria
+      ? { inicio: pedido.franjaHoraria.horaInicio, fin: pedido.franjaHoraria.horaFin }
+      : null,
     items: pedido.items.map((item) => ({
       titulo: item.nombreHistorico,
       cantidad: item.cantidad,
+      imagen: item.producto?.imagen ?? null,
     })),
   };
 }

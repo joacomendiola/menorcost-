@@ -405,7 +405,8 @@ export interface PedidoComercio {
   total: string;
   cliente: { nombre: string; apellido: string } | null;
   pagoEstado: string | null;
-  items: Array<{ titulo: string; cantidad: number }>;
+  franjaHorario: { inicio: string; fin: string } | null;
+  items: Array<{ titulo: string; cantidad: number; imagen: string | null }>;
 }
 
 export interface EntregaValidada {
