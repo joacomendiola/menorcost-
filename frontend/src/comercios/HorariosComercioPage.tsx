@@ -6,7 +6,7 @@ import { ApiError } from '../api';
 import { useAuth } from '../auth/contexto';
 import { HorariosEditor } from './HorariosEditor';
 import { comerciosApi, type FranjaPayload, type HorarioPayload } from './api';
-import { validarConfiguracion } from './configuracion';
+import { ORDEN_DIAS, validarConfiguracion } from './configuracion';
 import './comercios.css';
 
 function mensajeError(error: unknown, respaldo: string): string {
@@ -132,9 +132,29 @@ export function HorariosComercioPage() {
     }
   }
 
+  function replicarLunes() {
+    const horariosLunes = horarios.filter((horario) => horario.diaSemana === 1);
+    if (!horariosLunes.length) {
+      setError('Configurá al menos un turno el lunes antes de replicarlo.');
+      return;
+    }
+
+    setHorarios(
+      ORDEN_DIAS.flatMap((dia) =>
+        horariosLunes.map((horario) => ({ ...horario, diaSemana: dia })),
+      ),
+    );
+    setError('');
+    notifications.show({
+      color: 'green',
+      message:
+        'Se replicaron los horarios del lunes. Revisá las franjas antes de guardar.',
+    });
+  }
+
   if (cargando) {
     return (
-      <main className="comercio-page">
+      <main className="comercio-page horarios-page">
         <div style={{ display: 'flex', justifyContent: 'center', padding: 60 }}>
           <Loader color="brand" />
         </div>
@@ -144,7 +164,7 @@ export function HorariosComercioPage() {
 
   if (errorCarga) {
     return (
-      <main className="comercio-page">
+      <main className="comercio-page horarios-page">
         <div className="card">
           <div className="panel panel--bad">{errorCarga}</div>
           <Button
@@ -163,16 +183,29 @@ export function HorariosComercioPage() {
   }
 
   return (
-    <main className="comercio-page">
-      <button type="button" className="chip" onClick={() => navigate(-1)}>
-        ← Volver
-      </button>
-
-      <h1 style={{ margin: '14px 0 4px' }}>Horarios de {nombre}</h1>
-      <p className="muted" style={{ marginBottom: 18 }}>
-        Definí los horarios de atención y las franjas en las que tus clientes
-        pueden retirar pedidos.
-      </p>
+    <main className="comercio-page horarios-page">
+      <header className="horarios-page__header">
+        <div>
+          <h1>Horarios de Atención y Retiro</h1>
+          <p>
+            Definí los horarios de apertura de {nombre} y configurá las franjas
+            horarias exclusivas para que tus clientes retiren sus pedidos.
+          </p>
+        </div>
+        <div className="horarios-page__top-actions">
+          <Button
+            type="button"
+            variant="default"
+            disabled={guardando}
+            onClick={replicarLunes}
+          >
+            Replicar Lunes a todos los días
+          </Button>
+          <Button onClick={() => void guardar()} loading={guardando}>
+            Guardar Horarios
+          </Button>
+        </div>
+      </header>
 
       {error && (
         <div
@@ -184,37 +217,35 @@ export function HorariosComercioPage() {
         </div>
       )}
 
-      <div className="card">
-        <HorariosEditor
-          horarios={horarios}
-          franjas={franjas}
-          onChange={(nuevosHorarios, nuevasFranjas) => {
-            setHorarios(nuevosHorarios);
-            setFranjas(nuevasFranjas);
-            setError('');
-          }}
-          disabled={guardando}
-        />
-      </div>
+      <HorariosEditor
+        horarios={horarios}
+        franjas={franjas}
+        onChange={(nuevosHorarios, nuevasFranjas) => {
+          setHorarios(nuevosHorarios);
+          setFranjas(nuevasFranjas);
+          setError('');
+        }}
+        disabled={guardando}
+      />
 
-      <div className="comercio-acciones">
-        <span className="muted">
-          Los cambios se aplican juntos para evitar inconsistencias entre
-          horarios y franjas.
+      <footer className="horarios-page__footer">
+        <span>
+          Los cambios se aplican juntos para mantener horarios y franjas
+          consistentes.
         </span>
         <Group>
           <Button
             variant="default"
-            onClick={() => navigate('/comercios/perfil')}
+            onClick={() => navigate('/panel/mi-local')}
             disabled={guardando}
           >
             Cancelar
           </Button>
           <Button onClick={() => void guardar()} loading={guardando}>
-            Guardar configuración
+            Guardar Horarios y Franjas
           </Button>
         </Group>
-      </div>
+      </footer>
     </main>
   );
 }

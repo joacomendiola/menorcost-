@@ -89,63 +89,6 @@
   background: #ffe4e6;
 }
 
-.comercio-dia {
-  border: 1px solid var(--bd);
-  border-radius: var(--radius-card);
-  padding: 14px;
-  background: var(--soft);
-}
-
-.comercio-dia + .comercio-dia {
-  margin-top: 10px;
-}
-
-.comercio-dia__cabecera {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 10px;
-}
-
-.comercio-dia__cabecera strong {
-  font-size: 14px;
-}
-
-.comercio-rangos {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.comercio-rango {
-  display: grid;
-  grid-template-columns: 1fr 1fr auto;
-  gap: 8px;
-  align-items: end;
-}
-
-.comercio-rango .mantine-TextInput-root {
-  min-width: 0;
-}
-
-.comercio-rango__quitar {
-  height: 36px;
-}
-
-.comercio-rango--franja {
-  grid-template-columns: 1fr 1fr auto auto;
-  align-items: center;
-}
-
-.comercio-editor__seccion {
-  margin: 4px 0 12px;
-}
-
-.comercio-editor__seccion .help {
-  margin-top: 4px;
-}
-
 .comercio-vacio {
   color: var(--mut);
   font-size: 13px;
@@ -216,9 +159,6 @@
     margin-top: -38px;
   }
 
-  .comercio-rango {
-    grid-template-columns: 1fr;
-  }
 }
 
 /* Cobros con Mercado Pago (CU-1.09) */
@@ -1251,5 +1191,370 @@
 
   .canasta-resumen-card__datos {
     align-items: stretch;
+  }
+}
+
+.horarios-page {
+  max-width: 1320px;
+  padding: 24px 24px 110px;
+}
+
+.horarios-page__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 22px;
+}
+
+.horarios-page__header h1 {
+  margin: 0 0 5px;
+  font-size: 24px;
+}
+
+.horarios-page__header p,
+.horarios-editor__section-title p {
+  margin: 0;
+  color: var(--mut);
+  font-size: 12px;
+}
+
+.horarios-page__top-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+  padding-top: 5px;
+}
+
+.horarios-editor__layout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+}
+
+.horarios-editor__card {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--bd);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+
+.horarios-editor__section-title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.horarios-editor__section-title h2 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+
+.horarios-editor__section-title--franjas {
+  flex-direction: column;
+}
+
+.horarios-editor__days {
+  border-top: 1px solid var(--bd);
+}
+
+.horarios-editor__day {
+  display: grid;
+  grid-template-columns: minmax(84px, 0.3fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 9px 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--bd);
+}
+
+.horarios-editor__day:last-child {
+  border-bottom: 0;
+}
+
+.horarios-editor__day-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.horarios-editor__day-header strong {
+  font-size: 13px;
+}
+
+.horarios-editor__day-header .mantine-Switch-label {
+  color: var(--mut);
+  font-size: 11px;
+}
+
+.horarios-editor__ranges {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.horarios-editor__range {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) 30px;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.horarios-editor__range .mantine-TextInput-root {
+  min-width: 0;
+}
+
+.horarios-editor__range .mantine-TextInput-input {
+  height: 34px;
+  padding-inline: 8px;
+  font-size: 12px;
+}
+
+.horarios-editor__time-label {
+  color: var(--mut);
+  font-size: 11px;
+}
+
+.horarios-editor__range .mantine-ActionIcon-root {
+  width: 30px;
+  height: 32px;
+}
+
+.horarios-editor__add-shift {
+  grid-column: 2;
+  justify-self: start;
+  padding-inline: 0;
+  font-size: 11px;
+}
+
+.horarios-editor__closed {
+  grid-column: 2;
+  margin: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--bd);
+  border-radius: var(--radius-input);
+  background: var(--soft);
+  color: var(--mut);
+  font-size: 12px;
+}
+
+.horarios-editor__slots {
+  display: grid;
+  gap: 9px;
+}
+
+.horarios-editor__slot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--bd);
+  border-radius: var(--radius-input);
+  background: var(--card);
+}
+
+.horarios-editor__slot-content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 10px;
+  min-width: 0;
+}
+
+.horarios-editor__slot-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  font-size: 12px;
+}
+
+.horarios-editor__slot-time {
+  color: var(--mut);
+  font-size: 11px;
+}
+
+.horarios-editor__day-tag {
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: #dcfce7;
+  color: #166534;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.horarios-editor__slot-paused {
+  color: #92400e;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.horarios-editor__slot-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+}
+
+.horarios-editor__empty {
+  margin: 0;
+  padding: 16px 0;
+  color: var(--mut);
+  font-size: 12px;
+}
+
+.horarios-editor__rule {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 14px;
+  padding: 11px 12px;
+  border: 1px solid #bfdbfe;
+  border-radius: var(--radius-input);
+  background: #eff6ff;
+  color: #1e3a5f;
+  font-size: 11px;
+}
+
+.horarios-editor__rule > span {
+  font-size: 15px;
+}
+
+.horarios-editor__rule p {
+  margin: 0;
+}
+
+.horarios-editor__modal {
+  display: grid;
+  gap: 18px;
+}
+
+.horarios-editor__modal-times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.horarios-editor__modal-label {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.horarios-editor__weekday-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.horarios-editor__modal-error {
+  margin: 0;
+  color: var(--bad);
+  font-size: 12px;
+}
+
+.horarios-page__footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 18px -24px -110px;
+  padding: 12px 24px;
+  border-top: 1px solid var(--bd);
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 -8px 20px rgba(15, 23, 42, 0.04);
+  backdrop-filter: blur(10px);
+}
+
+.horarios-page__footer > span {
+  color: var(--mut);
+  font-size: 11px;
+}
+
+@media (max-width: 1100px) {
+  .horarios-editor__layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .horarios-page {
+    padding: 18px 14px 120px;
+  }
+
+  .horarios-page__header {
+    flex-direction: column;
+  }
+
+  .horarios-page__top-actions {
+    flex-wrap: wrap;
+    width: 100%;
+    padding-top: 0;
+  }
+
+  .horarios-page__footer {
+    align-items: stretch;
+    flex-direction: column;
+    margin: 18px -14px -120px;
+    padding: 12px 14px;
+  }
+
+  .horarios-page__footer .mantine-Group-root {
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 560px) {
+  .horarios-page__top-actions > button {
+    flex: 1 1 180px;
+  }
+
+  .horarios-editor__card {
+    padding: 13px;
+  }
+
+  .horarios-editor__day {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .horarios-editor__day-header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .horarios-editor__add-shift,
+  .horarios-editor__closed {
+    grid-column: 1;
+  }
+
+  .horarios-editor__slot {
+    align-items: flex-start;
+    padding: 10px;
+  }
+
+  .horarios-editor__slot-actions {
+    flex-direction: column;
+  }
+
+  .horarios-page__footer .mantine-Group-root {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .horarios-page__footer .mantine-Button-root {
+    flex: 1;
   }
 }
