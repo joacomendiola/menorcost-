@@ -261,6 +261,33 @@ async function seedBase(prisma: PrismaClient): Promise<string> {
     },
   });
 
+  const clienteOcasional = await prisma.usuario.upsert({
+    where: { email: 'cliente.ocasional@test.com' },
+    update: {
+      dni: '20123459',
+      nombre: 'Sofía',
+      apellido: 'Vecina',
+      telefono: '+54 2901 555558',
+      fechaNacimiento: new Date('1998-08-12T00:00:00.000Z'),
+      passwordHash: passwordDemoHash,
+      rol: 'CLIENTE',
+      estado: 'HABILITADO',
+      deletedAt: null,
+    },
+    create: {
+      id: '00000000-0000-4000-8000-000000000900',
+      dni: '20123459',
+      nombre: 'Sofía',
+      apellido: 'Vecina',
+      email: 'cliente.ocasional@test.com',
+      telefono: '+54 2901 555558',
+      fechaNacimiento: new Date('1998-08-12T00:00:00.000Z'),
+      passwordHash: passwordDemoHash,
+      rol: 'CLIENTE',
+      estado: 'HABILITADO',
+    },
+  });
+
   console.log(`Cliente demo sincronizado: ${clienteDemo.email}`);
 
   await prisma.direccion.updateMany({
@@ -700,11 +727,13 @@ async function seedBase(prisma: PrismaClient): Promise<string> {
       franjas,
       ...datosComercio
     } = comercio as typeof comercio & {
-      logo?: ImagenComercioSeed;
-      portada?: ImagenComercioSeed;
+      logo?: ImagenSeed;
+      portada?: ImagenSeed;
       horarios: Array<{ diaSemana: number; horaInicio: string; horaFin: string }>;
       franjas: Array<{ diaSemana: number; horaInicio: string; horaFin: string }>;
     };
+
+    if (!id) throw new Error('Cada comercio demo debe tener un ID.');
 
     await prisma.usuario.upsert({
       where: { email },
@@ -739,6 +768,9 @@ async function seedBase(prisma: PrismaClient): Promise<string> {
     const portadaUrl = portada
       ? await prepararImagenSeed(portada)
       : datosComercio.portadaUrl;
+    if (!logoUrl) {
+      throw new Error(`El comercio demo ${email} debe tener un logo.`);
+    }
 
     const comercioCreado = await prisma.comercio.upsert({
       where: { userId },
@@ -772,17 +804,28 @@ async function seedBase(prisma: PrismaClient): Promise<string> {
       });
     }
 
-    await prisma.franjaRetiro.deleteMany({
+    await prisma.franjaRetiro.updateMany({
       where: { comercioId: comercioCreado.idComercio },
+      data: { activa: false },
     });
-    if (franjas.length > 0) {
-      await prisma.franjaRetiro.createMany({
-        data: franjas.map((franja) => ({
-          comercioId: comercioCreado.idComercio,
-          ...franja,
-          activa: true,
-        })),
+    for (const franja of franjas) {
+      const existente = await prisma.franjaRetiro.findFirst({
+        where: { comercioId: comercioCreado.idComercio, ...franja },
       });
+      if (existente) {
+        await prisma.franjaRetiro.update({
+          where: { id: existente.id },
+          data: { activa: true },
+        });
+      } else {
+        await prisma.franjaRetiro.create({
+          data: {
+            comercioId: comercioCreado.idComercio,
+            ...franja,
+            activa: true,
+          },
+        });
+      }
     }
 
     comerciosCreados.set(email, comercioCreado.idComercio);
@@ -1559,12 +1602,16 @@ async function seedBase(prisma: PrismaClient): Promise<string> {
       qr: 'DEMO-QR-0001',
       codigo: 'DEMO001',
       comercioId: centroId,
+      usuarioId: clienteDemo.id,
       estado: 'PENDIENTE_DE_RETIRO' as const,
       franjaId: franjaCentroTarde.id,
       productoId: '00000000-0000-4000-8000-000000000151',
       titulo: 'Aceite de girasol 900 ml',
       fechaPedido: new Date(),
       fechaEntrega: null as Date | null,
+      fechaCancelacion: null as Date | null,
+      cantidad: 1,
+      precioUnitario: '3500.00',
       total: '3500.00',
       pagoEstado: 'PAGADO' as const,
     },
@@ -1574,12 +1621,16 @@ async function seedBase(prisma: PrismaClient): Promise<string> {
       qr: 'DEMO-QR-0002',
       codigo: 'DEMO002',
       comercioId: centroId,
+      usuarioId: clienteDemo.id,
       estado: 'PENDIENTE_PAGO' as const,
       franjaId: franjaCentroManana.id,
       productoId: '00000000-0000-4000-8000-000000000152',
       titulo: 'Leche entera 1 litro',
       fechaPedido: new Date(Date.now() - 2 * 60 * 60 * 1000),
       fechaEntrega: null as Date | null,
+      fechaCancelacion: null,
+      cantidad: 1,
+      precioUnitario: '2500.00',
       total: '2500.00',
       pagoEstado: 'PENDIENTE' as const,
     },
@@ -1589,12 +1640,16 @@ async function seedBase(prisma: PrismaClient): Promise<string> {
       qr: 'DEMO-QR-0003',
       codigo: 'DEMO003',
       comercioId: centroId,
+      usuarioId: clienteDemo.id,
       estado: 'ENTREGADO' as const,
       franjaId: franjaCentroManana.id,
       productoId: '00000000-0000-4000-8000-000000000154',
       titulo: 'Yogur de frutilla 190 g',
       fechaPedido: new Date(Date.now() - 24 * 60 * 60 * 1000),
       fechaEntrega: new Date(Date.now() - 23 * 60 * 60 * 1000),
+      fechaCancelacion: null,
+      cantidad: 1,
+      precioUnitario: '1250.00',
       total: '1250.00',
       pagoEstado: 'PAGADO' as const,
     },
@@ -1604,16 +1659,120 @@ async function seedBase(prisma: PrismaClient): Promise<string> {
       qr: 'DEMO-QR-0004',
       codigo: 'DEMO004',
       comercioId: centroId,
+      usuarioId: clienteDemo.id,
       estado: 'PENDIENTE_PAGO' as const,
       franjaId: franjaCentroTarde.id,
       productoId: '00000000-0000-4000-8000-000000000151',
       titulo: 'Aceite de girasol 900 ml',
       fechaPedido: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
       fechaEntrega: null as Date | null,
+      fechaCancelacion: null,
+      cantidad: 1,
+      precioUnitario: '3500.00',
       total: '3500.00',
       pagoEstado: 'PENDIENTE' as const,
     },
+    {
+      id: '00000000-0000-4000-8000-000000000805',
+      nro: 'DEMO-PED-0005',
+      qr: 'DEMO-QR-0005',
+      codigo: 'DEMO005',
+      comercioId: centroId,
+      usuarioId: clienteDemo.id,
+      estado: 'ENTREGADO' as const,
+      franjaId: franjaCentroTarde.id,
+      productoId: '00000000-0000-4000-8000-000000000151',
+      titulo: 'Aceite de girasol 900 ml',
+      fechaPedido: fecha(-6),
+      fechaEntrega: fecha(-6),
+      fechaCancelacion: null,
+      cantidad: 1,
+      precioUnitario: '3500.00',
+      total: '3500.00',
+      pagoEstado: 'PAGADO' as const,
+    },
+    {
+      id: '00000000-0000-4000-8000-000000000806',
+      nro: 'DEMO-PED-0006',
+      qr: 'DEMO-QR-0006',
+      codigo: 'DEMO006',
+      comercioId: centroId,
+      usuarioId: clienteDemo.id,
+      estado: 'ENTREGADO' as const,
+      franjaId: franjaCentroManana.id,
+      productoId: '00000000-0000-4000-8000-000000000152',
+      titulo: 'Leche entera 1 litro',
+      fechaPedido: fecha(-13),
+      fechaEntrega: fecha(-13),
+      fechaCancelacion: null,
+      cantidad: 2,
+      precioUnitario: '3200.00',
+      total: '6400.00',
+      pagoEstado: 'PAGADO' as const,
+    },
+    {
+      id: '00000000-0000-4000-8000-000000000807',
+      nro: 'DEMO-PED-0007',
+      qr: 'DEMO-QR-0007',
+      codigo: 'DEMO007',
+      comercioId: centroId,
+      usuarioId: clienteDemo.id,
+      estado: 'CANCELADO_POR_FALTA_RETIRO' as const,
+      franjaId: franjaCentroTarde.id,
+      productoId: '00000000-0000-4000-8000-000000000151',
+      titulo: 'Aceite de girasol 900 ml',
+      fechaPedido: fecha(-11),
+      fechaEntrega: null,
+      fechaCancelacion: fecha(-10),
+      cantidad: 1,
+      precioUnitario: '3500.00',
+      total: '3500.00',
+      pagoEstado: 'PAGADO' as const,
+    },
+    {
+      id: '00000000-0000-4000-8000-000000000808',
+      nro: 'DEMO-PED-0008',
+      qr: 'DEMO-QR-0008',
+      codigo: 'DEMO008',
+      comercioId: centroId,
+      usuarioId: clienteOcasional.id,
+      estado: 'ENTREGADO' as const,
+      franjaId: franjaCentroManana.id,
+      productoId: '00000000-0000-4000-8000-000000000154',
+      titulo: 'Yogur de frutilla 190 g',
+      fechaPedido: fecha(-20),
+      fechaEntrega: fecha(-20),
+      fechaCancelacion: null,
+      cantidad: 1,
+      precioUnitario: '4000.00',
+      total: '4000.00',
+      pagoEstado: 'PAGADO' as const,
+    },
+    {
+      id: '00000000-0000-4000-8000-000000000809',
+      nro: 'DEMO-PED-0009',
+      qr: 'DEMO-QR-0009',
+      codigo: 'DEMO009',
+      comercioId: centroId,
+      usuarioId: clienteDemo.id,
+      estado: 'ENTREGADO' as const,
+      franjaId: franjaCentroManana.id,
+      productoId: '00000000-0000-4000-8000-000000000151',
+      titulo: 'Aceite de girasol 900 ml',
+      fechaPedido: fecha(-27),
+      fechaEntrega: fecha(-27),
+      fechaCancelacion: null,
+      cantidad: 1,
+      precioUnitario: '5000.00',
+      total: '5000.00',
+      pagoEstado: 'PAGADO' as const,
+    },
   ];
+
+  const idsPedidosDemoPanel = pedidosDemoPanel.map((pedido) => pedido.id);
+  await prisma.calificacion.deleteMany({
+    where: { id_pedido: { in: idsPedidosDemoPanel } },
+  });
 
   for (const p of pedidosDemoPanel) {
     await prisma.pago.deleteMany({ where: { pedidoId: p.id } });
@@ -1623,13 +1782,14 @@ async function seedBase(prisma: PrismaClient): Promise<string> {
       data: {
         id_pedido: p.id,
         nroPedido: p.nro,
-        usuarioId: clienteDemo.id,
+        usuarioId: p.usuarioId,
         comercioId: p.comercioId,
         estado: p.estado,
         codigoQR: p.qr,
         codigoAlfanumerico: p.codigo,
         fecha_pedido: p.fechaPedido,
         fecha_entrega: p.fechaEntrega,
+        fechaCancelacion: p.fechaCancelacion,
         franjaHorarioId: p.franjaId,
         subtotal: p.total,
         tarifa_servicio: '0.00',
@@ -1640,9 +1800,9 @@ async function seedBase(prisma: PrismaClient): Promise<string> {
           create: [{
             productoId: p.productoId,
             nroLinea: 1,
-            cantidad: 1,
-            precio_unitario: p.total,
-            precioBaseNetoAplicado: p.total,
+            cantidad: p.cantidad,
+            precio_unitario: p.precioUnitario,
+            precioBaseNetoAplicado: p.precioUnitario,
             comisionMenorcostMonto: '0.00',
             subtotal: p.total,
             nombreHistorico: p.titulo,
@@ -1657,10 +1817,55 @@ async function seedBase(prisma: PrismaClient): Promise<string> {
         montoTransaccion: p.total,
         estado: p.pagoEstado,
         moneda: 'ARS',
+        paymentDate: p.pagoEstado === 'PAGADO' ? p.fechaPedido : null,
       },
     });
   }
-  console.log('Pedidos demo para panel comerciante sincronizados (DEMO001-DEMO004).');
+
+  const resenasDemo = [
+    { pedidoId: pedidosDemoPanel[2].id, puntaje: 5, comentario: 'Muy buena oferta y retiro rápido.', dias: -1 },
+    { pedidoId: pedidosDemoPanel[4].id, puntaje: 4, comentario: 'Todo en buen estado, volvería a comprar.', dias: -6 },
+    { pedidoId: pedidosDemoPanel[5].id, puntaje: 5, comentario: 'Excelente relación precio y calidad.', dias: -13 },
+    { pedidoId: pedidosDemoPanel[7].id, puntaje: 3, comentario: 'La atención fue correcta.', dias: -20 },
+    { pedidoId: pedidosDemoPanel[8].id, puntaje: 4, comentario: 'Buena experiencia en general.', dias: -27 },
+  ];
+  for (const resena of resenasDemo) {
+    await prisma.calificacion.upsert({
+      where: { id_pedido: resena.pedidoId },
+      update: {
+        puntaje: resena.puntaje,
+        comentario: resena.comentario,
+        fecha_creacion: fecha(resena.dias),
+      },
+      create: {
+        id_pedido: resena.pedidoId,
+        puntaje: resena.puntaje,
+        comentario: resena.comentario,
+        fecha_creacion: fecha(resena.dias),
+      },
+    });
+  }
+
+  await prisma.auditoriaVencimientoOferta.deleteMany({
+    where: {
+      productoId: '00000000-0000-4000-8000-000000000151',
+      comercioId: centroId,
+    },
+  });
+  await prisma.auditoriaVencimientoOferta.create({
+    data: {
+      id: '00000000-0000-4000-8000-000000000901',
+      productoId: '00000000-0000-4000-8000-000000000151',
+      comercioId: centroId,
+      estadoAnterior: 'ACTIVO',
+      estadoNuevo: 'VENCIDO_ELIMINADO',
+      fechaVencimiento: fechaVencimiento(-8),
+      ejecutadoEn: fecha(-8),
+      unidadesSinVender: 4,
+    },
+  });
+
+  console.log('Pedidos demo para métricas sincronizados (DEMO001-DEMO009).');
 
   const admin = await prisma.usuario.upsert({
           where: { email: 'admin@test.com' },

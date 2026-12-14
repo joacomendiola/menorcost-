@@ -293,6 +293,49 @@ export interface ListarResenasQuery {
   cursor?: number;
 }
 
+export interface MerchantMetrics {
+  periodo: { desde: string; hasta: string };
+  facturacion: {
+    brutoPagado: number;
+    pedidosPagados: number;
+    ticketPromedio: number;
+  };
+  mermaEvitada: {
+    montoBruto: number;
+    unidadesEntregadas: number;
+    cambioPorcentual: number | null;
+    tasaPorcentual: number | null;
+    nivel: 'ALTA' | 'MEDIA' | 'BAJA' | null;
+    unidadesSinVender: number | null;
+  };
+  retiros: {
+    efectividadPorcentual: number | null;
+    entregados: number;
+    canceladosPorFaltaRetiro: number;
+  };
+  clientes: {
+    recurrentes: number;
+    unicos: number;
+    porcentajeRecurrentes: number | null;
+  };
+  evolucionSemanal: Array<{
+    inicio: string;
+    fin: string;
+    label: string;
+    mermaBruta: number;
+    unidadesEntregadas: number;
+  }>;
+}
+
+export const merchantMetricsApi = {
+  obtenerResumen: (token: string, desde: string, hasta: string) => {
+    const params = new URLSearchParams({ desde, hasta });
+    return api<MerchantMetrics>(`/merchant-metrics/overview?${params}`, {
+      token,
+    });
+  },
+};
+
 export type EstadoPedido =
   | 'PENDIENTE_DE_RETIRO'
   | 'ENTREGADO'

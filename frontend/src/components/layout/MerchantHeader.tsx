@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, Popover, Switch } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import { Logo } from '../Logo';
 import { useAuth } from '../../auth/contexto';
 import { comerciosApi, resolverImagen, type Comercio } from '../../comercios/api';
 import { notificacionesApi, type Notificacion } from '../../api';
@@ -136,7 +135,7 @@ export function MerchantHeader() {
       <div className="merchant-topbar">
         <div className="merchant-topbar__inner">
           <Link to="/panel/pedidos" className="merchant-topbar__brand" aria-label="Ir al panel de pedidos">
-            <span className="merchant-topbar__logo"><Logo /></span>
+            <img className="merchant-topbar__brand-image" src="/menorcost-header-logo.png" alt="Menorcost" />
           </Link>
 
           <div className="merchant-topbar__actions">

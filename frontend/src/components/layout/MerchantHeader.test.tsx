@@ -69,6 +69,9 @@ afterEach(cleanup);
 describe('MerchantHeader', () => {
   it('muestra tabs del panel y marca activa la ruta actual', async () => {
     renderHeader('/panel/pedidos');
+    const brand = screen.getByRole('link', { name: 'Ir al panel de pedidos' });
+    expect(brand.querySelector('img')?.getAttribute('src')).toBe('/menorcost-header-logo.png');
+    expect(brand.querySelector('img')?.getAttribute('alt')).toBe('Menorcost');
     expect(await screen.findByRole('link', { name: 'Pedidos' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Mis ofertas' }).getAttribute('href')).toBe('/panel/productos');
     expect(screen.getByRole('link', { name: 'Mi local' }).getAttribute('href')).toBe('/panel/mi-local');

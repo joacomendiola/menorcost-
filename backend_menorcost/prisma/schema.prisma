@@ -28,24 +28,24 @@ enum EstadoComercio {
 }
 
 model Producto {
-  idProducto       String         @id @default(uuid()) @map("id_producto") @db.Uuid
-  comercioId       String         @map("id_comercio") @db.Uuid
-  categoriaId      String         @map("id_categoria") @db.Uuid
-  titulo           String         @db.VarChar(120)
-  descripcion      String         @db.Text
-  fechaVencimiento DateTime       @map("fecha_vencimiento") @db.Date
+  idProducto       String   @id @default(uuid()) @map("id_producto") @db.Uuid
+  comercioId       String   @map("id_comercio") @db.Uuid
+  categoriaId      String   @map("id_categoria") @db.Uuid
+  titulo           String   @db.VarChar(120)
+  descripcion      String   @db.Text
+  fechaVencimiento DateTime @map("fecha_vencimiento") @db.Date
   stock            Int
-  precioLista      Decimal        @map("precio_lista") @db.Decimal(10, 2)
-  precioBaseNeto   Decimal        @map("precio_base_neto") @db.Decimal(10, 2)
-  precioPublico    Decimal        @map("precio_publico") @db.Decimal(10, 2)
+  precioLista      Decimal  @map("precio_lista") @db.Decimal(10, 2)
+  precioBaseNeto   Decimal  @map("precio_base_neto") @db.Decimal(10, 2)
+  precioPublico    Decimal  @map("precio_publico") @db.Decimal(10, 2)
 
   comisionMenorcostTasaAplicada Decimal @map("comision_menorcost_tasa_aplicada") @db.Decimal(6, 4)
 
   tasaMpEstimadaAplicada Decimal @map("tasa_mp_estimada_aplicada") @db.Decimal(6, 4)
 
-  imagen           String         @db.VarChar(500)
-  estado           EstadoProducto @default(ACTIVO)
-  pausadoPorBaja   Boolean        @default(false) @map("pausado_por_baja")
+  imagen         String         @db.VarChar(500)
+  estado         EstadoProducto @default(ACTIVO)
+  pausadoPorBaja Boolean        @default(false) @map("pausado_por_baja")
 
   comercio              Comercio                     @relation(fields: [comercioId], references: [idComercio])
   categoria             Categoria                    @relation(fields: [categoriaId], references: [idCategoria])
@@ -208,8 +208,8 @@ model Usuario {
   pedidos     Pedido[]
   canastas    Canasta[]
 
-  comercio        Comercio?  @relation("ComercioUsuario")
-  altasResueltas  Comercio[] @relation("AltaResuelta")
+  comercio       Comercio?  @relation("ComercioUsuario")
+  altasResueltas Comercio[] @relation("AltaResuelta")
 
   solicitudesBaja SolicitudBaja[] @relation("BajaSolicitada")
   bajasResueltas  SolicitudBaja[] @relation("BajaResuelta")
@@ -262,16 +262,16 @@ model CodigoSeguridad {
 }
 
 model SolicitudBaja {
-  id            String              @id @default(uuid())
-  usuarioId     String
-  motivo        String
-  estado        EstadoSolicitudBaja  @default(PENDIENTE)
+  id                  String              @id @default(uuid())
+  usuarioId           String
+  motivo              String
+  estado              EstadoSolicitudBaja @default(PENDIENTE)
   estadoPrevioUsuario EstadoUsuario?
-  observaciones String?
-  resueltoPorId String?
-  resueltoEn    DateTime?
-  createdAt     DateTime            @default(now())
-  updatedAt     DateTime            @updatedAt
+  observaciones       String?
+  resueltoPorId       String?
+  resueltoEn          DateTime?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
 
   usuario     Usuario  @relation("BajaSolicitada", fields: [usuarioId], references: [id], onDelete: Cascade)
   resueltoPor Usuario? @relation("BajaResuelta", fields: [resueltoPorId], references: [id])
@@ -282,13 +282,14 @@ model SolicitudBaja {
 }
 
 model AuditoriaVencimientoOferta {
-  id               String         @id @default(uuid()) @db.Uuid
-  productoId       String         @map("producto_id") @db.Uuid
-  comercioId       String         @map("comercio_id") @db.Uuid
-  estadoAnterior   EstadoProducto @map("estado_anterior")
-  estadoNuevo      EstadoProducto @map("estado_nuevo")
-  fechaVencimiento DateTime       @map("fecha_vencimiento") @db.Date
-  ejecutadoEn      DateTime       @default(now()) @map("ejecutado_en")
+  id                String         @id @default(uuid()) @db.Uuid
+  productoId        String         @map("producto_id") @db.Uuid
+  comercioId        String         @map("comercio_id") @db.Uuid
+  estadoAnterior    EstadoProducto @map("estado_anterior")
+  estadoNuevo       EstadoProducto @map("estado_nuevo")
+  fechaVencimiento  DateTime       @map("fecha_vencimiento") @db.Date
+  ejecutadoEn       DateTime       @default(now()) @map("ejecutado_en")
+  unidadesSinVender Int?           @map("unidades_sin_vender")
 
   producto     Producto      @relation(fields: [productoId], references: [idProducto], onDelete: Restrict)
   comercio     Comercio      @relation(fields: [comercioId], references: [idComercio], onDelete: Restrict)
@@ -427,6 +428,7 @@ model Pedido {
   fechaExpiracionPago DateTime?    @map("fecha_expiracion_pago")
   // CU-2.06: fecha/hora en que el comerciante confirmó la entrega en mostrador.
   fecha_entrega       DateTime?    @map("fecha_entrega") @db.Timestamp(0)
+  fechaCancelacion    DateTime?    @map("fecha_cancelacion") @db.Timestamp(0)
   // Auditoría de la reserva: se setea una sola vez al liberar el stock
   // (vencimiento del pago o cancelación). Evita restituir dos veces.
   stockLiberadoEn     DateTime?    @map("stock_liberado_en")
@@ -440,11 +442,11 @@ model Pedido {
   // Tasa de comisión de Menorcost aplicada (fracción, ej. 0.1000).
   comisionMenorcostTasa Decimal  @map("comision_menorcost_tasa") @db.Decimal(6, 4)
   // Tasa estimada de Mercado Pago usada en el cálculo (constante de código).
-  tasaMpEstimada  Decimal        @map("tasa_mp_estimada") @db.Decimal(6, 4)
-  total           Decimal        @db.Decimal(10, 2)
-  formaPago       String         @default("MERCADO_PAGO") @map("forma_pago") @db.VarChar(30)
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
+  tasaMpEstimada        Decimal  @map("tasa_mp_estimada") @db.Decimal(6, 4)
+  total                 Decimal  @db.Decimal(10, 2)
+  formaPago             String   @default("MERCADO_PAGO") @map("forma_pago") @db.VarChar(30)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
 
   // Configuración de comisión utilizada para congelar los valores del pedido.
 
@@ -458,6 +460,8 @@ model Pedido {
 
   @@index([usuarioId, estado])
   @@index([comercioId, estado])
+  @@index([comercioId, fecha_entrega], map: "pedido_comercio_fecha_entrega_idx")
+  @@index([comercioId, fechaCancelacion], map: "pedido_comercio_fecha_cancelacion_idx")
   @@index([estado])
   // Consulta del reaper de pagos vencidos (`estado` + `fechaExpiracionPago`).
   @@index([estado, fechaExpiracionPago])
@@ -545,7 +549,7 @@ model CredencialMp {
   createdAt            DateTime           @default(now()) @map("created_at")
   updatedAt            DateTime           @updatedAt @map("updated_at")
 
-  comercio Comercio @relation(fields: [comercioId], references: [idComercio], onDelete: Cascade)
+  comercio Comercio    @relation(fields: [comercioId], references: [idComercio], onDelete: Cascade)
   splits   SplitPago[]
   pagos    Pago[]
 
@@ -592,12 +596,13 @@ model Pago {
   createdAt        DateTime   @default(now()) @map("created_at")
   updatedAt        DateTime   @updatedAt @map("updated_at")
 
-  pedido Pedido      @relation(fields: [pedidoId], references: [id_pedido], onDelete: Restrict)
-  splits SplitPago[]
+  pedido     Pedido        @relation(fields: [pedidoId], references: [id_pedido], onDelete: Restrict)
+  splits     SplitPago[]
   credencial CredencialMp? @relation(fields: [credencialId], references: [idCredencial], onDelete: SetNull)
 
   @@index([pedidoId])
   @@index([estado])
+  @@index([estado, paymentDate], map: "pagos_estado_payment_date_idx")
   @@index([credencialId])
   @@map("pagos")
 }
@@ -614,7 +619,7 @@ model SplitPago {
   moneda            String    @default("ARS") @db.VarChar(3)
   fechaHoraRegistro DateTime  @default(now()) @map("fecha_hora_registro")
 
-  pago       Pago         @relation(fields: [pagoId], references: [idPago], onDelete: Cascade)
+  pago       Pago          @relation(fields: [pagoId], references: [idPago], onDelete: Cascade)
   credencial CredencialMp? @relation(fields: [credencialId], references: [idCredencial], onDelete: SetNull)
 
   @@unique([pagoId, recipientType])
