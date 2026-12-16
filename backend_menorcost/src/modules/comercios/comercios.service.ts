@@ -211,6 +211,7 @@ export class ComerciosService {
       id,
       ...tienda,
       reputacion: totalCalificaciones > 0 ? reputacionPromedio : null,
+      totalCalificaciones,
       productos: productos.map(({ idProducto, ...producto }) => ({
         id: idProducto,
         ...producto,

@@ -102,6 +102,7 @@ export interface TiendaPublica {
   abierto: boolean;
   horarios: HorarioAtencion[];
   reputacion: number | null;
+  totalCalificaciones?: number;
   productos: ProductoTienda[];
 }
 

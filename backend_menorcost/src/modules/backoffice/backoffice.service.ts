@@ -594,7 +594,10 @@ export class BackofficeService {
 
     const actualizados = await tx.pedido.updateMany({
       where: { id_pedido: reporte.id_pedido, estado: 'PENDIENTE_DE_RETIRO' },
-      data: { estado: 'CANCELADO_POR_FALTA_RETIRO' },
+      data: {
+        estado: 'CANCELADO_POR_FALTA_RETIRO',
+        fechaCancelacion: new Date(),
+      },
     });
 
     if (actualizados.count === 0) return null;

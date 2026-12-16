@@ -7,6 +7,7 @@ const booleano = ({ value }: { value: unknown }) =>
 export class BuscarCatalogoDto {
   @IsOptional() @IsString() q?: string;
   @IsOptional() @IsUUID() categoriaId?: string;
+  @IsOptional() @IsUUID() comercioId?: string;
   @IsOptional() @Type(() => Number) @IsNumber() @Min(-90) @Max(90) latitud?: number;
   @IsOptional() @Type(() => Number) @IsNumber() @Min(-180) @Max(180) longitud?: number;
   @IsOptional() @Type(() => Number) @IsNumber() @Min(0) @Max(200) radioKm?: number;

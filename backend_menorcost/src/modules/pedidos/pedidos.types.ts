@@ -123,6 +123,7 @@ export interface PedidoTicket {
 export interface PedidoComercioItem {
   titulo: string;
   cantidad: number;
+  imagen: string | null;
 }
 
 /** Pedido visible para el panel de mostrador del comerciante (CU-2.06). */
@@ -136,6 +137,7 @@ export interface PedidoComercio {
   total: string;
   cliente: { nombre: string; apellido: string } | null;
   pagoEstado: string | null;
+  franjaHorario: { inicio: string; fin: string } | null;
   items: PedidoComercioItem[];
 }
 

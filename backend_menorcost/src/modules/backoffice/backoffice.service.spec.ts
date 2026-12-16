@@ -335,7 +335,10 @@ describe('BackofficeService.cerrarReporte', () => {
 
     expect(prismaMock.pedido.updateMany).toHaveBeenCalledWith({
       where: { id_pedido: 'pedido-1', estado: 'PENDIENTE_DE_RETIRO' },
-      data: { estado: 'CANCELADO_POR_FALTA_RETIRO' },
+      data: {
+        estado: 'CANCELADO_POR_FALTA_RETIRO',
+        fechaCancelacion: expect.any(Date),
+      },
     });
     expect(prismaMock.notificacion.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
@@ -420,7 +423,10 @@ describe('BackofficeService.cerrarReporte', () => {
 
     expect(prismaMock.pedido.updateMany).toHaveBeenCalledWith({
       where: { id_pedido: 'pedido-1', estado: 'PENDIENTE_DE_RETIRO' },
-      data: { estado: 'CANCELADO_POR_FALTA_RETIRO' },
+      data: {
+        estado: 'CANCELADO_POR_FALTA_RETIRO',
+        fechaCancelacion: expect.any(Date),
+      },
     });
     expect(resultado.pedidoCancelado).toEqual({
       usuarioId: 'cliente-1',

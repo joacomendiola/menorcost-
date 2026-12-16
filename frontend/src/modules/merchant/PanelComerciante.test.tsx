@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { PanelComerciante } from './PanelComerciante';
 
 vi.mock('../../components/layout/MerchantHeader', () => ({
@@ -12,8 +12,8 @@ function renderizar(entrada: string) {
     <MemoryRouter initialEntries={[entrada]}>
       <Routes>
         <Route path="/panel" element={<PanelComerciante />}>
-          <Route index element={<div>RESUMEN</div>} />
-          <Route path="resumen" element={<div>RESUMEN</div>} />
+          <Route index element={<Navigate to="/panel/pedidos" replace />} />
+          <Route path="resumen" element={<Navigate to="/panel/pedidos" replace />} />
           <Route path="pedidos" element={<div>PEDIDOS</div>} />
           <Route path="productos" element={<div>PRODUCTOS</div>} />
           <Route path="mi-local" element={<div>MI LOCAL</div>} />
@@ -31,8 +31,8 @@ describe('PanelComerciante (P11)', () => {
   });
 
   it.each([
-    ['/panel', 'RESUMEN'],
-    ['/panel/resumen', 'RESUMEN'],
+    ['/panel', 'PEDIDOS'],
+    ['/panel/resumen', 'PEDIDOS'],
     ['/panel/pedidos', 'PEDIDOS'],
     ['/panel/productos', 'PRODUCTOS'],
     ['/panel/mi-local', 'MI LOCAL'],

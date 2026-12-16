@@ -23,6 +23,7 @@ import type {
   OfferRecord,
   OfferRepository,
   OfferReservations,
+  OfferWithReservations,
 } from './ofertas-creation.ports.js';
 import { CreateOfferDto } from './dto/create-oferta.dto.js';
 import type { UpdateOfferDto } from './dto/update-oferta.dto.js';
@@ -102,8 +103,16 @@ export class OffersService {
     }
   }
 
-  async listByOwner(userId: string): Promise<OfferDetails[]> {
-    return this.repository.listByOwner(userId);
+  async listByOwner(userId: string): Promise<OfferWithReservations[]> {
+    const [offers, reservedUnitsByOffer] = await Promise.all([
+      this.repository.listByOwner(userId),
+      this.reservations.getReservedUnitsByOfferForOwner(userId),
+    ]);
+
+    return offers.map((offer) => ({
+      ...offer,
+      unidadesReservadas: reservedUnitsByOffer.get(offer.id) ?? 0,
+    }));
   }
 
   async getDashboardSummary(
