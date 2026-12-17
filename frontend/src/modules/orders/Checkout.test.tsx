@@ -100,25 +100,18 @@ describe('Checkout', () => {
     cleanup();
   });
 
-  it('muestra el detalle y exige elegir una franja antes de pagar', async () => {
+  it('muestra el detalle y preselecciona la primera franja disponible', async () => {
     renderizar();
 
     expect(await screen.findByText('Yogur entero')).toBeTruthy();
     expect(screen.getByText(/Almacén del Centro/)).toBeTruthy();
-    expect(screen.getByText(/Av\. San Martín 123/)).toBeTruthy();
-
-    const pagar = screen.getByRole('button', {
-      name: 'PAGAR',
-    }) as HTMLButtonElement;
-    expect(pagar.disabled).toBe(true);
-
-    fireEvent.click(screen.getByText('Mar 24/11 · 10:00 a 11:00'));
+    expect(screen.getAllByText(/Av\. San Martín 123/).length).toBeGreaterThan(0);
 
     await waitFor(() => {
-      const habilitado = screen.getByRole('button', {
+      const pagar = screen.getByRole('button', {
         name: 'PAGAR',
       }) as HTMLButtonElement;
-      expect(habilitado.disabled).toBe(false);
+      expect(pagar.disabled).toBe(false);
     });
   });
 
