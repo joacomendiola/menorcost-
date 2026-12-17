@@ -6,6 +6,7 @@ import { Perfil } from './Perfil';
 
 const mocks = vi.hoisted(() => ({
   perfil: vi.fn(),
+  listarPedidos: vi.fn(),
   cambiarPassword: vi.fn(),
   olvidarPassword: vi.fn(),
   cerrarSesion: vi.fn(),
@@ -19,6 +20,7 @@ vi.mock('../api', () => ({
     cambiarPassword: mocks.cambiarPassword,
     olvidarPassword: mocks.olvidarPassword,
   },
+  pedidosApi: { listar: mocks.listarPedidos },
   usuariosApi: { perfil: mocks.perfil },
   direccionesApi: {},
   bajasApi: {},
@@ -57,6 +59,7 @@ function renderizar() {
 describe('Perfil · cambio de contraseña', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.listarPedidos.mockResolvedValue([]);
     mocks.perfil.mockResolvedValue({
       id: 'u1',
       dni: '12345678',
