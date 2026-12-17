@@ -1,6 +1,7 @@
 import { Avatar, Button, Menu, TextInput } from '@mantine/core';
-import type { FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { pedidosApi } from '../api';
 import { useAuth } from '../auth/contexto';
 import { Logo } from '../components/Logo';
 
@@ -10,12 +11,12 @@ export interface CategoriaHeader {
 }
 
 interface EncabezadoClienteProps {
-  busqueda: string;
+  busqueda?: string;
   direccionLabel: string;
   placeholder?: string;
   disabledBuscar?: boolean;
-  onCambioBusqueda: (valor: string) => void;
-  onBuscar: (event: FormEvent<HTMLFormElement>) => void;
+  onCambioBusqueda?: (valor: string) => void;
+  onBuscar?: (event: FormEvent<HTMLFormElement>) => void;
   onAbrirDirecciones?: () => void;
   reservasCount?: number;
   canastasCount?: number;
@@ -23,6 +24,8 @@ interface EncabezadoClienteProps {
   categorias?: CategoriaHeader[];
   categoriaActivaId?: string;
   onSeleccionarCategoria?: (id: string) => void;
+  compacto?: boolean;
+  seccionActiva?: 'reservas' | 'canastas';
 }
 
 const ICONOS_CATEGORIA: Record<string, string> = {
@@ -55,22 +58,44 @@ function iniciales(nombre?: string): string {
 }
 
 export function EncabezadoCliente({
-  busqueda,
+  busqueda = '',
   direccionLabel,
   placeholder = '¿Qué buscás hoy? Productos, ofertas o comercios...',
   disabledBuscar = false,
   onCambioBusqueda,
   onBuscar,
   onAbrirDirecciones,
-  reservasCount = 0,
+  reservasCount,
   canastasCount = 0,
   notificacionesCount = 0,
   categorias = [],
   categoriaActivaId = '',
   onSeleccionarCategoria,
+  compacto = false,
+  seccionActiva,
 }: EncabezadoClienteProps) {
-  const { usuario, cerrarSesion } = useAuth();
+  const { usuario, token, cerrarSesion } = useAuth();
   const navigate = useNavigate();
+  const [reservasPendientes, setReservasPendientes] = useState<number>(reservasCount ?? 0);
+
+  useEffect(() => {
+    if (typeof reservasCount === 'number') {
+      setReservasPendientes(reservasCount);
+      return;
+    }
+    if (!token || usuario?.rol !== 'CLIENTE') return;
+    let activo = true;
+    void pedidosApi
+      .listar(token)
+      .then((pedidos) => {
+        if (!activo) return;
+        setReservasPendientes(pedidos.filter((p) => p.estado === 'PENDIENTE_DE_RETIRO').length);
+      })
+      .catch(() => undefined);
+    return () => {
+      activo = false;
+    };
+  }, [token, usuario?.rol, reservasCount]);
 
   return (
     <header className="inicio-cliente-header">
@@ -101,15 +126,15 @@ export function EncabezadoCliente({
         <div className="inicio-cliente__top-spacer" />
 
         <nav className="inicio-cliente__actions" aria-label="Acciones de cliente">
-          <Link className="inicio-cliente__action-link" to="/mis-pedidos">
+          <Link className={`inicio-cliente__action-link${seccionActiva === 'reservas' ? ' is-active' : ''}`} to="/mis-pedidos">
             <span className="inicio-cliente__action-icon" aria-hidden="true">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 7h18v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" stroke="currentColor" strokeWidth="1.8"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18" stroke="currentColor" strokeWidth="1.8"/></svg>
-              {reservasCount > 0 && <span className="inicio-cliente__badge inicio-cliente__badge--white">{reservasCount}</span>}
+              {reservasPendientes > 0 && <span className="inicio-cliente__badge inicio-cliente__badge--white">{reservasPendientes}</span>}
             </span>
             <span className="inicio-cliente__action-text">Mis Reservas</span>
           </Link>
 
-          <Link className="inicio-cliente__action-link" to="/canastas">
+          <Link className={`inicio-cliente__action-link${seccionActiva === 'canastas' ? ' is-active' : ''}`} to="/canastas">
             <span className="inicio-cliente__action-icon" aria-hidden="true">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 7V6a4 4 0 0 1 8 0v1" stroke="currentColor" strokeWidth="1.8"/><path d="M4 7h12l-1 13H5L4 7Z" stroke="currentColor" strokeWidth="1.8"/></svg>
               {canastasCount > 0 && <span className="inicio-cliente__badge inicio-cliente__badge--orange">{canastasCount}</span>}
@@ -146,14 +171,15 @@ export function EncabezadoCliente({
         </nav>
       </div>
 
+      {!compacto && (
       <div className="inicio-cliente__subbar">
         <div className="inicio-cliente__subbar-inner">
-          <form className="inicio-cliente__search-row" onSubmit={onBuscar}>
+          <form className="inicio-cliente__search-row" onSubmit={(e) => { e.preventDefault(); onBuscar?.(e); }}>
             <TextInput
               aria-label={placeholder}
               placeholder={placeholder}
               value={busqueda}
-              onChange={(event) => onCambioBusqueda(event.currentTarget.value)}
+              onChange={(event) => onCambioBusqueda?.(event.currentTarget.value)}
               className="inicio-cliente__search-input"
               leftSection={
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -195,6 +221,7 @@ export function EncabezadoCliente({
           </div>
         </div>
       </div>
+      )}
     </header>
   );
 }

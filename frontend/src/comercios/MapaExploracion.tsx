@@ -111,6 +111,10 @@ function htmlPopup(
   const comoLlegar = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${comercio.latitud},${comercio.longitud}`)}`;
 
   return `<div class="explorar-popup__card">
+    <div class="explorar-popup__meta explorar-popup__meta--top">
+      <span class="explorar-popup__estado-pill ${estadoClase}"><span class="explorar-popup__dot" aria-hidden="true"></span>${estadoTexto}</span>
+      <span class="explorar-popup__meta-text">${horarioTexto}</span>
+    </div>
     <div class="explorar-popup__head">
       ${avatar}
       <div class="explorar-popup__head-main">
@@ -118,8 +122,6 @@ function htmlPopup(
           <strong class="explorar-popup__nombre">${nombre}</strong>
         </div>
         <div class="explorar-popup__meta">
-          <span class="explorar-popup__estado-pill ${estadoClase}"><span class="explorar-popup__dot" aria-hidden="true"></span>${estadoTexto}</span>
-          <span class="explorar-popup__meta-text">${horarioTexto}</span>
           ${reputacion}
           <span class="explorar-popup__pill-ofertas">${escaparHtml(cantidad)}</span>
         </div>
@@ -140,9 +142,9 @@ function htmlPopup(
       <a class="explorar-popup__btn explorar-popup__btn--suave" href="${productoUrl}">Ver oferta</a>
     </div>
     <div class="explorar-popup__acciones">
-      <a class="explorar-popup__btn explorar-popup__btn--primario" href="${localUrl}">Ver local <span aria-hidden="true">&rarr;</span></a>
+      <a class="explorar-popup__btn explorar-popup__btn--primario" href="${localUrl}">Ver local</a>
       <a class="explorar-popup__btn explorar-popup__btn--secundario" href="${escaparHtml(comoLlegar)}" target="_blank" rel="noopener noreferrer">C&oacute;mo llegar</a>
-      <a class="explorar-popup__btn explorar-popup__btn--secundario" href="${ofertasUrl}">Ver ofertas (${comercio.ofertas.length})</a>
+      <a class="explorar-popup__btn explorar-popup__btn--secundario" href="${ofertasUrl}">Ofertas (${comercio.ofertas.length})</a>
     </div>
   </div>`;
 }
@@ -186,7 +188,7 @@ export function MapaExploracion({ ofertas, latitudOrigen, longitudOrigen }: Prop
         marcador.getElement().addEventListener('click', (evento) => {
           evento.stopPropagation();
           ventana.current?.remove();
-          const popup = new maplibregl.Popup({ offset: 14, maxWidth: '320px', className: 'explorar-popup' })
+          const popup = new maplibregl.Popup({ offset: 12, maxWidth: '290px', className: 'explorar-popup' })
             .setLngLat([comercio.longitud, comercio.latitud])
             .setHTML(htmlCarga(comercio.nombreFantasia))
             .addTo(instancia);

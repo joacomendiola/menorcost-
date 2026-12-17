@@ -32,6 +32,8 @@ interface ProductoInicio extends OfertaMapa {
   categoria?: { id?: string; nombre: string; slug: string };
   comercio: OfertaMapa["comercio"] & {
     localidad: string;
+    calle?: string | null;
+    numero?: string | null;
     logoUrl: string | null;
   };
 }
@@ -40,6 +42,7 @@ interface LocalCercano {
   id: string;
   nombre: string;
   localidad: string;
+  direccion: string;
   abierto: boolean;
   logoUrl: string | null;
   ofertas: ProductoInicio[];
@@ -74,8 +77,7 @@ function formatearVencimiento(fecha: string): string {
   const diff = Math.round((dia.getTime() - hoy.getTime()) / 86400000);
   if (diff <= 0) return "Hoy";
   if (diff === 1) return "Mañana";
-  if (diff < 7) return `En ${diff} días`;
-  return valor.toLocaleDateString("es-AR", { day: "2-digit", month: "short" });
+  return `En ${diff} días`;
 }
 
 function distanciaTexto(distanciaKm: number | null): string | null {
@@ -213,6 +215,7 @@ export function InicioClientePage() {
           id: comercio.id,
           nombre: comercio.nombreFantasia,
           localidad: comercio.localidad,
+          direccion: [comercio.calle, comercio.numero].filter(Boolean).join(' ').trim() || comercio.localidad,
           abierto: comercio.abierto,
           logoUrl: comercio.logoUrl,
           ofertas: [producto],
@@ -409,7 +412,7 @@ export function InicioClientePage() {
                           </span>
                         </div>
                         <div className="inicio-cliente__store-distance">
-                          {distancia ? <>A {distancia}</> : "Cerca"} · {local.localidad}
+                          {distancia ? <>A {distancia}</> : "Cerca"} · {local.direccion}
                         </div>
                       </div>
                     </div>

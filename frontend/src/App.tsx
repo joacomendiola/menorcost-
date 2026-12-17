@@ -39,10 +39,11 @@ export default function App() {
   const esPanelComerciante = pathname.startsWith('/panel');
   const esInicioCliente = pathname === '/inicio';
   const esExploracionCliente = pathname === '/buscar';
+  const ocultarTopBar = esPanelComerciante || esInicioCliente || esExploracionCliente || pathname === '/mis-pedidos';
 
   return (
     <>
-      {!esPanelComerciante && !esInicioCliente && !esExploracionCliente && <TopBar />}
+      {!ocultarTopBar && <TopBar />}
 
       <Routes>
         <Route element={<RutaPublica />}>
