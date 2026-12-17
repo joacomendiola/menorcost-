@@ -25,7 +25,8 @@ import {
 import { useAuth } from '../auth/contexto';
 import { BuscadorDireccion } from '../components/BuscadorDireccion';
 import { MapaUbicacion } from '../components/MapaUbicacion';
-import { PageShell } from '../components/PageShell';
+import { EncabezadoCliente } from '../comercios/EncabezadoCliente';
+import './perfil.css';
 
 const MOTIVOS_BAJA = [
   'Ya no uso la plataforma',
@@ -72,6 +73,10 @@ function aFormulario(direccion: Direccion): FormularioDireccion {
     latitud: Number(direccion.latitud).toFixed(6),
     longitud: Number(direccion.longitud).toFixed(6),
   };
+}
+
+function inicialesPerfil(nombre: string, apellido: string): string {
+  return `${nombre.trim().charAt(0)}${apellido.trim().charAt(0)}`.toUpperCase();
 }
 
 export function Perfil() {
@@ -462,33 +467,33 @@ export function Perfil() {
 
   if (cargando) {
     return (
-      <PageShell variant="profile">
-        <div style={{ display: 'flex', justifyContent: 'center', padding: 60 }}>
+      <div className="perfil-page">
+        <EncabezadoCliente compacto direccionLabel="Mi dirección" />
+        <main className="perfil-container perfil-state">
           <Loader color="brand" />
-        </div>
-      </PageShell>
+        </main>
+      </div>
     );
   }
 
   if (!perfil) {
     return (
-      <PageShell variant="profile">
-        <div className="card">
-          <div className="panel panel--bad">
-            {errorCarga || 'No pudimos cargar tu perfil.'}
+      <div className="perfil-page">
+        <EncabezadoCliente compacto direccionLabel="Mi dirección" />
+        <main className="perfil-container perfil-state">
+          <div className="perfil-card perfil-load-error">
+            <p role="alert">{errorCarga || 'No pudimos cargar tu perfil.'}</p>
+            <Button
+              onClick={() => {
+                setCargando(true);
+                void cargarPerfil();
+              }}
+            >
+              Reintentar
+            </Button>
           </div>
-          <Button
-            fullWidth
-            style={{ marginTop: 16 }}
-            onClick={() => {
-              setCargando(true);
-              void cargarPerfil();
-            }}
-          >
-            Reintentar
-          </Button>
-        </div>
-      </PageShell>
+        </main>
+      </div>
     );
   }
 
@@ -510,375 +515,410 @@ export function Perfil() {
       ? longitudNumero
       : -68.3084;
 
+  const direccionPredeterminada = perfil.direcciones.find(
+    (direccion) => direccion.esPredeterminada,
+  );
+  const emailVerificado = perfil.estado === 'HABILITADO';
+
   return (
-    <PageShell variant="profile">
-      <button type="button" className="chip" onClick={() => navigate(-1)}>
-        ← Volver
-      </button>
-
-      <div className="perfil-encabezado">
-        <h1>👤 Mi Perfil y Configuración</h1>
-        <button type="button" className="chip chip--danger" onClick={salir}>
-          Cerrar sesión
+    <div className="perfil-page">
+      <EncabezadoCliente
+        compacto
+        direccionLabel={direccionPredeterminada?.etiqueta ?? 'Agregar dirección'}
+      />
+      <main className="perfil-container">
+        <button
+          type="button"
+          className="perfil-back"
+          onClick={() => navigate('/inicio')}
+        >
+          ← Volver al inicio
         </button>
-      </div>
 
-      {datosGuardados && (
-        <div className="panel panel--ok" style={{ marginTop: 14 }}>
-          ✓ Cambios guardados exitosamente.
+        <div className="perfil-page-heading">
+          <h1>Mi Perfil y Configuración</h1>
+          <nav className="perfil-quicknav" aria-label="Secciones del perfil">
+            <a href="#datos-personales">Datos personales</a>
+            {esCliente && <a href="#direcciones">Direcciones</a>}
+            <a href="#seguridad">Seguridad</a>
+            <a href="#preferencias-cuenta">Preferencias de cuenta</a>
+          </nav>
         </div>
-      )}
 
-      <div className="card card--left">
-        <h3 style={{ marginBottom: 14 }}>Datos personales</h3>
-        <form onSubmit={guardarDatos}>
-          <Stack gap={14}>
-            <div className="grid-2">
-              <TextInput
-                label="Nombre"
-                value={datos.nombre}
-                onChange={(event) =>
-                  setDatos((prev) => ({
-                    ...prev,
-                    nombre: event.currentTarget.value,
-                  }))
-                }
-              />
-              <TextInput
-                label="Apellido"
-                value={datos.apellido}
-                onChange={(event) =>
-                  setDatos((prev) => ({
-                    ...prev,
-                    apellido: event.currentTarget.value,
-                  }))
-                }
-              />
+        <div className="perfil-layout">
+          <aside className="perfil-sidebar">
+            <div className="perfil-identity">
+              <div className="perfil-avatar" aria-hidden="true">
+                {inicialesPerfil(perfil.nombre, perfil.apellido)}
+              </div>
+              <h2>{perfil.nombre} {perfil.apellido}</h2>
+              {perfil.rol === 'CLIENTE' && emailVerificado && (
+                <span className="perfil-verified">Cliente verificado</span>
+              )}
+              <p>{perfil.email}</p>
             </div>
 
-            <TextInput
-              label="Teléfono"
-              value={datos.telefono}
-              onChange={(event) =>
-                setDatos((prev) => ({
-                  ...prev,
-                  telefono: event.currentTarget.value,
-                }))
-              }
-            />
-
-            <TextInput label="Correo electrónico" value={perfil.email} disabled />
-
-            <div>
-              <Button type="submit" loading={guardandoDatos}>
-                Guardar cambios
-              </Button>
+            <div className="perfil-metrics" aria-label="Resumen de actividad">
+              <div><strong>—</strong><span>Reservas</span></div>
+              <div><strong>—</strong><span>Merma evitada</span></div>
+              <div><strong>—</strong><span>Nivel</span></div>
             </div>
-          </Stack>
-        </form>
-      </div>
 
-      {esCliente && (
-        <div className="card card--left">
-          <div className="row" style={{ marginBottom: 4 }}>
-            <h3>Mis direcciones de referencia</h3>
-            <button
-              type="button"
-              className="chip"
-              onClick={formAbierto ? () => setFormAbierto(false) : abrirNuevaDireccion}
-            >
-              {formAbierto ? 'Cancelar' : '+ Agregar dirección'}
-            </button>
-          </div>
-          <p className="help" style={{ marginBottom: 12 }}>
-            La dirección predeterminada se usa como origen para calcular la
-            cercanía de los comercios.
-          </p>
+            <nav className="perfil-side-nav" aria-label="Navegación del perfil">
+              <a className="is-active" href="#datos-personales">Datos personales</a>
+              {esCliente && <a href="#direcciones">Mis direcciones de referencia</a>}
+              <a href="#seguridad">Seguridad y contraseña</a>
+              <a href="/mis-pedidos" onClick={(event) => { event.preventDefault(); navigate('/mis-pedidos'); }}>
+                Historial de pedidos
+              </a>
+            </nav>
 
-          {formAbierto && (
-            <form
-              onSubmit={guardarDireccion}
-              className="panel"
-              style={{ marginBottom: 14 }}
+            <Button
+              fullWidth
+              variant="default"
+              className="perfil-logout"
+              leftSection={<span aria-hidden="true">↪</span>}
+              onClick={salir}
             >
-              <Stack gap={12}>
-                <div className="grid-2">
+              Cerrar sesión
+            </Button>
+          </aside>
+
+          <div className="perfil-content">
+            {datosGuardados && (
+              <div className="perfil-success" role="status">
+                ✓ Cambios guardados exitosamente.
+              </div>
+            )}
+
+            <section className="perfil-card" id="datos-personales">
+              <div className="perfil-section-title">
+                <span className="perfil-section-icon" aria-hidden="true">◉</span>
+                <h2>Datos personales</h2>
+              </div>
+              <form onSubmit={guardarDatos}>
+                <div className="perfil-form-grid">
                   <TextInput
-                    label="Etiqueta"
-                    placeholder="Casa, Trabajo…"
-                    value={formDireccion.etiqueta}
-                    onChange={campoDireccion('etiqueta')}
+                    label="Nombre"
+                    value={datos.nombre}
+                    onChange={(event) =>
+                      setDatos((prev) => ({
+                        ...prev,
+                        nombre: event.currentTarget.value,
+                      }))
+                    }
                   />
                   <TextInput
-                    label="Localidad"
-                    value={formDireccion.localidad}
-                    onChange={campoDireccion('localidad')}
+                    label="Apellido"
+                    value={datos.apellido}
+                    onChange={(event) =>
+                      setDatos((prev) => ({
+                        ...prev,
+                        apellido: event.currentTarget.value,
+                      }))
+                    }
+                  />
+                  <TextInput
+                    label="Teléfono"
+                    value={datos.telefono}
+                    onChange={(event) =>
+                      setDatos((prev) => ({
+                        ...prev,
+                        telefono: event.currentTarget.value,
+                      }))
+                    }
+                  />
+                  <TextInput
+                    label="Correo electrónico"
+                    value={perfil.email}
+                    readOnly
+                    rightSection={
+                      emailVerificado
+                        ? <span className="perfil-email-verified">✓ Verificado</span>
+                        : null
+                    }
+                    rightSectionWidth={104}
+                  />
+                  <TextInput label="DNI" value={perfil.dni} disabled />
+                  <TextInput
+                    label="Fecha de nacimiento"
+                    value={perfil.fechaNacimiento.slice(0, 10)}
+                    disabled
                   />
                 </div>
+                <Button
+                  type="submit"
+                  color="brand"
+                  loading={guardandoDatos}
+                  className="perfil-primary-button"
+                >
+                  Guardar cambios
+                </Button>
+              </form>
+            </section>
 
-                <div className="grid-2">
-                  <TextInput
-                    label="Calle"
-                    value={formDireccion.calle}
-                    onChange={campoDireccion('calle')}
-                  />
-                  <div className="grid-2">
-                    <TextInput
-                      label="Número"
-                      value={formDireccion.numero}
-                      onChange={campoDireccion('numero')}
-                    />
-                    <TextInput
-                      label="Piso"
-                      placeholder="Opcional"
-                      value={formDireccion.piso}
-                      onChange={campoDireccion('piso')}
-                    />
-                  </div>
-                </div>
-
-                <TextInput
-                  label="Descripción"
-                  placeholder="Entre calles, referencia… (opcional)"
-                  value={formDireccion.descripcion}
-                  onChange={campoDireccion('descripcion')}
-                />
-
-                <details className="perfil-ubicacion-avanzada">
-                  <summary>Ajustar ubicación en el mapa</summary>
-                  <div className="perfil-ubicacion-avanzada__contenido">
-                    <BuscadorDireccion
-                      token={token}
-                      onSeleccion={(sugerencia) =>
-                        setFormDireccion((prev) => ({
-                          ...prev,
-                          calle: sugerencia.calle || prev.calle,
-                          numero: sugerencia.numero || prev.numero,
-                          localidad: sugerencia.localidad || prev.localidad,
-                          latitud: sugerencia.latitud.toFixed(6),
-                          longitud: sugerencia.longitud.toFixed(6),
-                        }))
-                      }
-                    />
-
-                    <MapaUbicacion
-                      latitud={latitudMapa}
-                      longitud={longitudMapa}
-                      onChange={(latitud, longitud) =>
-                        setFormDireccion((prev) => ({
-                          ...prev,
-                          latitud: latitud.toFixed(6),
-                          longitud: longitud.toFixed(6),
-                        }))
-                      }
-                      onDireccion={(detalle) =>
-                        setFormDireccion((prev) => ({
-                          ...prev,
-                          calle: detalle.calle || prev.calle,
-                          numero: detalle.numero || prev.numero,
-                          localidad: detalle.localidad || prev.localidad,
-                        }))
-                      }
-                    />
-
-                    <div className="row">
-                      <button
-                        type="button"
-                        className="chip"
-                        onClick={usarUbicacion}
-                        disabled={ubicando}
-                      >
-                        {ubicando ? 'Ubicando…' : '📍 Usar mi ubicación'}
-                      </button>
-                      <span className="help">
-                        Arrastrá el pin o tocá el mapa: la dirección se completa
-                        automáticamente cuando OpenStreetMap la conoce.
-                      </span>
+            {esCliente && (
+              <section className="perfil-card" id="direcciones">
+                <div className="perfil-section-heading">
+                  <div>
+                    <div className="perfil-section-title">
+                      <span className="perfil-section-icon" aria-hidden="true">⌂</span>
+                      <h2>Mis direcciones de referencia</h2>
                     </div>
-
-                    <div className="grid-2">
-                      <TextInput
-                        label="Latitud"
-                        value={formDireccion.latitud}
-                        onChange={campoDireccion('latitud')}
-                      />
-                      <TextInput
-                        label="Longitud"
-                        value={formDireccion.longitud}
-                        onChange={campoDireccion('longitud')}
-                      />
-                    </div>
+                    <p className="perfil-section-description">
+                      La dirección predeterminada se usa como origen para calcular la cercanía de los comercios.
+                    </p>
                   </div>
-                </details>
-
-                <Group justify="flex-end">
                   <Button
-                    type="submit"
-                    loading={guardandoDireccion}
-                    styles={{
-                      root: {
-                        backgroundColor: 'var(--mint)',
-                        color: 'var(--mint-tx)',
-                      },
+                    variant="default"
+                    onClick={formAbierto ? () => setFormAbierto(false) : abrirNuevaDireccion}
+                  >
+                    {formAbierto ? 'Cancelar' : '+ Agregar dirección'}
+                  </Button>
+                </div>
+
+                {formAbierto && (
+                  <form onSubmit={guardarDireccion} className="perfil-address-form">
+                    <Stack gap={12}>
+                      <div className="perfil-form-grid">
+                        <TextInput
+                          label="Etiqueta"
+                          placeholder="Casa, Trabajo…"
+                          value={formDireccion.etiqueta}
+                          onChange={campoDireccion('etiqueta')}
+                        />
+                        <TextInput
+                          label="Localidad"
+                          value={formDireccion.localidad}
+                          onChange={campoDireccion('localidad')}
+                        />
+                        <TextInput
+                          label="Calle"
+                          value={formDireccion.calle}
+                          onChange={campoDireccion('calle')}
+                        />
+                        <div className="perfil-form-grid perfil-form-grid--nested">
+                          <TextInput
+                            label="Número"
+                            value={formDireccion.numero}
+                            onChange={campoDireccion('numero')}
+                          />
+                          <TextInput
+                            label="Piso"
+                            placeholder="Opcional"
+                            value={formDireccion.piso}
+                            onChange={campoDireccion('piso')}
+                          />
+                        </div>
+                      </div>
+                      <TextInput
+                        label="Descripción"
+                        placeholder="Entre calles, referencia… (opcional)"
+                        value={formDireccion.descripcion}
+                        onChange={campoDireccion('descripcion')}
+                      />
+                      <details className="perfil-ubicacion-avanzada">
+                        <summary>Ajustar ubicación en el mapa</summary>
+                        <div className="perfil-ubicacion-avanzada__contenido">
+                          <BuscadorDireccion
+                            token={token}
+                            onSeleccion={(sugerencia) =>
+                              setFormDireccion((prev) => ({
+                                ...prev,
+                                calle: sugerencia.calle || prev.calle,
+                                numero: sugerencia.numero || prev.numero,
+                                localidad: sugerencia.localidad || prev.localidad,
+                                latitud: sugerencia.latitud.toFixed(6),
+                                longitud: sugerencia.longitud.toFixed(6),
+                              }))
+                            }
+                          />
+                          <MapaUbicacion
+                            latitud={latitudMapa}
+                            longitud={longitudMapa}
+                            onChange={(latitud, longitud) =>
+                              setFormDireccion((prev) => ({
+                                ...prev,
+                                latitud: latitud.toFixed(6),
+                                longitud: longitud.toFixed(6),
+                              }))
+                            }
+                            onDireccion={(detalle) =>
+                              setFormDireccion((prev) => ({
+                                ...prev,
+                                calle: detalle.calle || prev.calle,
+                                numero: detalle.numero || prev.numero,
+                                localidad: detalle.localidad || prev.localidad,
+                              }))
+                            }
+                          />
+                          <div className="perfil-address-location">
+                            <Button
+                              type="button"
+                              variant="default"
+                              onClick={usarUbicacion}
+                              loading={ubicando}
+                            >
+                              📍 Usar mi ubicación
+                            </Button>
+                            <span>
+                              Arrastrá el pin o tocá el mapa para ajustar la ubicación.
+                            </span>
+                          </div>
+                          <div className="perfil-form-grid">
+                            <TextInput
+                              label="Latitud"
+                              value={formDireccion.latitud}
+                              onChange={campoDireccion('latitud')}
+                            />
+                            <TextInput
+                              label="Longitud"
+                              value={formDireccion.longitud}
+                              onChange={campoDireccion('longitud')}
+                            />
+                          </div>
+                        </div>
+                      </details>
+                      {errorDireccion && <p className="perfil-form-error" role="alert">{errorDireccion}</p>}
+                      <Group justify="flex-end">
+                        <Button type="submit" color="brand" loading={guardandoDireccion}>
+                          Guardar dirección
+                        </Button>
+                      </Group>
+                    </Stack>
+                  </form>
+                )}
+
+                {perfil.direcciones.length === 0 ? (
+                  <p className="perfil-empty">Todavía no cargaste direcciones.</p>
+                ) : (
+                  <div className="perfil-address-list">
+                    {perfil.direcciones.map((direccion) => (
+                      <article key={direccion.id} className="perfil-address-row">
+                        <span className="perfil-address-icon" aria-hidden="true">⌂</span>
+                        <div className="perfil-address-details">
+                          <strong>{direccion.etiqueta}: {direccion.calle} {direccion.numero}</strong>
+                          <span>
+                            {direccion.piso ? `Piso ${direccion.piso}, ` : ''}
+                            {direccion.localidad}
+                            {direccion.descripcion ? ` · ${direccion.descripcion}` : ''}
+                          </span>
+                        </div>
+                        <div className="perfil-address-actions">
+                          {direccion.esPredeterminada ? (
+                            <span className="perfil-default-badge">Predeterminada</span>
+                          ) : (
+                            <Button
+                              variant="subtle"
+                              color="yellow"
+                              onClick={() => void hacerPredeterminada(direccion.id)}
+                            >
+                              Hacer predeterminada ⭐
+                            </Button>
+                          )}
+                          <Button variant="default" onClick={() => editarDireccion(direccion)}>
+                            Editar ✎
+                          </Button>
+                          {!direccion.esPredeterminada && (
+                            <Button
+                              variant="subtle"
+                              color="red"
+                              onClick={() => setEliminarId(direccion.id)}
+                            >
+                              Eliminar 🗑
+                            </Button>
+                          )}
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+
+            <section className="perfil-card" id="seguridad">
+              <div className="perfil-section-title">
+                <span className="perfil-section-icon" aria-hidden="true">▣</span>
+                <h2>Seguridad</h2>
+              </div>
+              {!cambioPasswordAbierto ? (
+                <div className="perfil-security-row">
+                  <p className="perfil-section-description">
+                    Cambiá tu contraseña ingresando la clave actual.
+                  </p>
+                  <Button
+                    variant="default"
+                    onClick={() => {
+                      setErrorPassword('');
+                      setCambioPasswordAbierto(true);
                     }}
                   >
-                    Guardar dirección
+                    Cambiar contraseña
                   </Button>
-                </Group>
-
-                {errorDireccion && (
-                  <p
-                    style={{ color: 'var(--bad)', fontSize: 12 }}
-                    role="alert"
-                  >
-                    {errorDireccion}
-                  </p>
-                )}
-              </Stack>
-            </form>
-          )}
-
-          {perfil.direcciones.length === 0 ? (
-            <p className="muted">Todavía no cargaste direcciones.</p>
-          ) : (
-            <div>
-              {perfil.direcciones.map((direccion) => (
-                <div key={direccion.id} className="address-row">
-                  <div>
-                    <strong>{direccion.etiqueta}</strong>{' '}
-                    <span className="muted">
-                      ({direccion.calle} {direccion.numero}
-                      {direccion.piso ? `, piso ${direccion.piso}` : ''},{' '}
-                      {direccion.localidad})
-                    </span>
-                    {direccion.esPredeterminada && (
-                      <span className="badge badge--ok" style={{ marginLeft: 8 }}>
-                        Predeterminada
-                      </span>
-                    )}
-                  </div>
-                  <div className="address-row__actions">
-                    <button
-                      type="button"
-                      className="chip"
-                      onClick={() => editarDireccion(direccion)}
-                    >
-                      Editar
-                    </button>
-                    {!direccion.esPredeterminada && (
-                      <>
-                        <button
-                          type="button"
-                          className="chip"
-                          onClick={() => hacerPredeterminada(direccion.id)}
-                        >
-                          Hacer predeterminada
-                        </button>
-                        <button
-                          type="button"
-                          className="chip chip--danger"
-                          onClick={() => setEliminarId(direccion.id)}
-                        >
-                          Eliminar
-                        </button>
-                      </>
-                    )}
-                  </div>
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      <div className="card card--left" id="seguridad">
-        <h3>Seguridad</h3>
-
-        {!cambioPasswordAbierto ? (
-          <>
-            <p className="muted" style={{ margin: '4px 0 14px' }}>
-              Cambiá tu contraseña ingresando la clave actual.
-            </p>
-            <Button
-              variant="default"
-              onClick={() => {
-                setErrorPassword('');
-                setCambioPasswordAbierto(true);
-              }}
-            >
-              Cambiar contraseña
-            </Button>
-          </>
-        ) : (
-          <form onSubmit={cambiarPassword}>
-            <Stack gap={12}>
-              <PasswordInput
-                label="Contraseña actual"
-                placeholder="🔒 Tu contraseña actual"
-                autoComplete="current-password"
-                value={passwordActual}
-                onChange={(event) =>
-                  setPasswordActual(event.currentTarget.value)
-                }
-              />
-              <PasswordInput
-                label="Nueva contraseña"
-                placeholder="🔒 Mínimo 8 caracteres"
-                autoComplete="new-password"
-                value={passwordNueva}
-                onChange={(event) =>
-                  setPasswordNueva(event.currentTarget.value)
-                }
-              />
-              <PasswordInput
-                label="Repetir nueva contraseña"
-                placeholder="🔒 Repetí la nueva contraseña"
-                autoComplete="new-password"
-                value={repetirPasswordNueva}
-                onChange={(event) =>
-                  setRepetirPasswordNueva(event.currentTarget.value)
-                }
-              />
-              {errorPassword && (
-                <p style={{ color: 'var(--bad)', fontSize: 12 }} role="alert">
-                  {errorPassword}
-                </p>
+              ) : (
+                <form onSubmit={cambiarPassword} className="perfil-security-form">
+                  <Stack gap={12}>
+                    <PasswordInput
+                      label="Contraseña actual"
+                      placeholder="🔒 Tu contraseña actual"
+                      autoComplete="current-password"
+                      value={passwordActual}
+                      onChange={(event) => setPasswordActual(event.currentTarget.value)}
+                    />
+                    <PasswordInput
+                      label="Nueva contraseña"
+                      placeholder="🔒 Mínimo 8 caracteres"
+                      autoComplete="new-password"
+                      value={passwordNueva}
+                      onChange={(event) => setPasswordNueva(event.currentTarget.value)}
+                    />
+                    <PasswordInput
+                      label="Repetir nueva contraseña"
+                      placeholder="🔒 Repetí la nueva contraseña"
+                      autoComplete="new-password"
+                      value={repetirPasswordNueva}
+                      onChange={(event) => setRepetirPasswordNueva(event.currentTarget.value)}
+                    />
+                    {errorPassword && <p className="perfil-form-error" role="alert">{errorPassword}</p>}
+                    <Group justify="flex-end">
+                      <Button variant="default" onClick={cancelarCambioPassword}>
+                        Cancelar
+                      </Button>
+                      <Button type="submit" color="brand" loading={guardandoPassword}>
+                        Actualizar clave
+                      </Button>
+                    </Group>
+                  </Stack>
+                </form>
               )}
-              <Group justify="flex-end">
-                <Button variant="default" onClick={cancelarCambioPassword}>
-                  Cancelar
-                </Button>
-                <Button type="submit" loading={guardandoPassword}>
-                  Actualizar clave
-                </Button>
-              </Group>
-            </Stack>
-          </form>
-        )}
-      </div>
+            </section>
 
-      <div className="card card--left danger-card">
-        <h3>Zona de peligro</h3>
-        <p className="muted" style={{ margin: '4px 0 14px' }}>
-          Si solicitás la eliminación de tu cuenta, el equipo de soporte
-          revisará el pedido. La baja se concreta cuando es aprobada.
-        </p>
-
-        {bajaPendiente || bajaEnviada ? (
-          <div className="panel panel--warn">
-            Tu solicitud de baja está pendiente de revisión administrativa. Te
-            avisaremos cuando sea resuelta.
+            <section className="perfil-card perfil-danger" id="preferencias-cuenta">
+              <div className="perfil-section-title">
+                <span className="perfil-danger-icon" aria-hidden="true">⚠</span>
+                <h2>Zona de peligro</h2>
+              </div>
+              <p>
+                Si solicitás la eliminación de tu cuenta, el equipo de soporte revisará que no existan pedidos pendientes de retiro ni disputas de pago. La baja se concreta tras su aprobación.
+              </p>
+              {bajaPendiente || bajaEnviada ? (
+                <div className="perfil-pending-notice" role="status">
+                  Tu solicitud de baja está pendiente de revisión administrativa. Te avisaremos cuando sea resuelta.
+                </div>
+              ) : (
+                <Button
+                  color="red"
+                  variant="outline"
+                  onClick={() => setBajaAbierta(true)}
+                >
+                  Solicitar eliminación de cuenta
+                </Button>
+              )}
+            </section>
           </div>
-        ) : (
-          <button
-            type="button"
-            className="chip chip--danger"
-            onClick={() => setBajaAbierta(true)}
-          >
-            Solicitar eliminación de cuenta
-          </button>
-        )}
-      </div>
+        </div>
+      </main>
 
       <Modal
         opened={bajaAbierta}
@@ -889,9 +929,8 @@ export function Perfil() {
       >
         <form onSubmit={enviarBaja}>
           <Stack gap={12}>
-            <p className="muted">
-              Tu pedido quedará en revisión administrativa antes de concretarse.
-              Te recomendamos revisar tus pedidos y reclamos pendientes.
+            <p className="perfil-modal-copy">
+              Tu pedido quedará en revisión administrativa antes de concretarse. Te recomendamos revisar tus pedidos y reclamos pendientes.
             </p>
             <Select
               label="Motivo"
@@ -906,25 +945,12 @@ export function Perfil() {
               value={passwordBaja}
               onChange={(event) => setPasswordBaja(event.currentTarget.value)}
             />
-            {errorBaja && (
-              <p style={{ color: 'var(--bad)', fontSize: 12 }} role="alert">
-                {errorBaja}
-              </p>
-            )}
+            {errorBaja && <p className="perfil-form-error" role="alert">{errorBaja}</p>}
             <Group justify="flex-end">
               <Button variant="default" onClick={() => setBajaAbierta(false)}>
                 Cancelar
               </Button>
-              <Button
-                type="submit"
-                loading={enviandoBaja}
-                styles={{
-                  root: {
-                    backgroundColor: 'var(--bad)',
-                    color: '#fff',
-                  },
-                }}
-              >
+              <Button type="submit" color="red" loading={enviandoBaja}>
                 Enviar solicitud formal
               </Button>
             </Group>
@@ -939,23 +965,18 @@ export function Perfil() {
         centered
         radius="lg"
       >
-        <p className="muted">
-          ¿Querés eliminar esta dirección de referencia? Esta acción no se puede
-          deshacer.
+        <p className="perfil-modal-copy">
+          ¿Querés eliminar esta dirección de referencia? Esta acción no se puede deshacer.
         </p>
         <Group justify="flex-end" mt="md">
           <Button variant="default" onClick={() => setEliminarId(null)}>
             Cancelar
           </Button>
-          <Button
-            onClick={confirmarEliminar}
-            loading={eliminando}
-            styles={{ root: { backgroundColor: 'var(--bad)', color: '#fff' } }}
-          >
+          <Button color="red" onClick={confirmarEliminar} loading={eliminando}>
             Eliminar
           </Button>
         </Group>
       </Modal>
-    </PageShell>
+    </div>
   );
 }
