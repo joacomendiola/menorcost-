@@ -1558,3 +1558,115 @@
     flex: 1;
   }
 }
+
+/* ===== Canastas (CU) ===== */
+.comercio-page.canastas-page,
+.comercio-page.canasta-page { background: #F8FAFC; max-width: 100%; margin: 0; min-height: calc(100vh - 72px); padding: 20px 24px 48px; }
+.comercio-page.canastas-page > *,
+.comercio-page.canasta-page > * { max-width: 1024px; }
+.comercio-page.canastas-page > .card,
+.comercio-page.canastas-page > .canastas-lista,
+.comercio-page.canasta-page > .card,
+.comercio-page.canasta-page > .canasta-layout { margin-left: auto; margin-right: auto; }
+.comercio-page.canastas-page > .canasta-volver,
+.comercio-page.canasta-page > .canasta-volver { max-width: 1024px; margin-left: auto; margin-right: auto; display: inline-flex; }
+.canasta-volver { align-items:center; gap:6px; background:#fff; border:1px solid #E2E8F0; border-radius:999px; padding:6px 14px; font-size:13px; color:#334155; cursor:pointer; font-family:inherit; margin-bottom:14px; }
+.canasta-volver:hover { background:#F8FAFC; color:#0F172A; }
+.canastas-page__cabecera, .canasta-cabecera { padding:20px 24px; border-radius:12px; border:1px solid #E2E8F0; box-shadow:none; }
+.canastas-page__cabecera h1, .canasta-cabecera h1 { margin:0; font-size:24px; color:#0F172A; font-weight:700; }
+.canastas-page__cabecera p, .canasta-cabecera p { margin:6px 0 0; font-size:14px; color:#64748B; }
+.canastas-lista { display:flex; flex-direction:column; gap:14px; margin-top:14px; }
+.canasta-resumen-card { display:flex; justify-content:space-between; align-items:center; gap:20px; padding:20px 24px; border-radius:12px; border:1px solid #E2E8F0; box-shadow:none; margin-top:0 !important; }
+.canasta-resumen-card__info h2 { margin:6px 0 4px; font-size:18px; color:#0F172A; font-weight:700; }
+.canasta-resumen-card__info .muted { margin:0; font-size:13px; color:#64748B; }
+.canasta-badge { display:inline-flex; padding:4px 10px; border-radius:999px; background:#EFF6FF; color:#2563EB; font-size:12px; font-weight:600; }
+.canasta-resumen-card__datos { display:flex; align-items:center; gap:18px; flex-shrink:0; }
+.canasta-resumen-card__subtotal { font-size:18px; color:#0F172A; font-weight:700; white-space:nowrap; }
+
+.canasta-layout { display:grid; grid-template-columns:minmax(0,1.8fr) minmax(0,1fr); gap:20px; align-items:start; margin-top:14px; }
+.canasta-items, .canasta-resumen { padding:20px 24px; border-radius:12px; border:1px solid #E2E8F0; box-shadow:none; margin-top:0 !important; }
+.canasta-items h2, .canasta-resumen h2 { margin:0 0 16px; font-size:18px; color:#0F172A; font-weight:700; }
+.canasta-item { display:flex; align-items:center; gap:16px; padding:16px 0; border-bottom:1px solid #EDF1F5; }
+.canasta-item:last-child { border-bottom:0; padding-bottom:0; }
+.canasta-item__imagen { width:64px; height:64px; border-radius:8px; background:#F1F5F9; border:1px solid #E8EDF3; overflow:hidden; display:flex; align-items:center; justify-content:center; flex-shrink:0; color:#94A3B8; font-size:11px; text-align:center; }
+.canasta-item__imagen img { width:100%; height:100%; object-fit:cover; display:block; }
+.canasta-item__contenido { flex:1; min-width:0; }
+.canasta-item__contenido h3 { margin:0 0 4px; font-size:15px; color:#0F172A; font-weight:700; }
+.canasta-item__contenido .muted { margin:0; font-size:13px; color:#64748B; }
+.canasta-item__cantidad { margin:4px 0 0; font-size:13px; color:#475569; }
+.canasta-item__controles { display:flex; flex-direction:column; align-items:flex-end; gap:8px; }
+.canasta-item__qty { display:inline-flex; align-items:center; gap:10px; }
+.canasta-qty-btn { width:30px; height:30px; border-radius:999px; border:1px solid #D7E1EE; background:#fff; color:#334155; font-size:16px; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; font-family:inherit; }
+.canasta-qty-btn:hover:not(:disabled) { background:#F8FAFC; }
+.canasta-qty-btn:disabled { opacity:.45; cursor:not-allowed; }
+.canasta-qty-num { min-width:18px; text-align:center; font-size:14px; font-weight:600; color:#0F172A; }
+.canasta-item__subtotal { font-size:15px; font-weight:700; color:#0F172A; min-width:90px; text-align:right; white-space:nowrap; }
+.canasta-resumen__fila { display:flex; justify-content:space-between; align-items:center; font-size:14px; color:#475569; }
+.canasta-resumen__fila strong { color:#0F172A; }
+.canasta-resumen__divider { border-top:1px solid #E2E8F0; margin:14px 0; }
+.canasta-resumen__total { display:flex; justify-content:space-between; align-items:baseline; font-size:14px; color:#475569; }
+.canasta-resumen__total strong { font-size:20px; color:#0F172A; font-weight:800; }
+.canasta-vacia { padding:28px 24px; text-align:center; border-radius:12px; border:1px solid #E2E8F0; box-shadow:none; }
+.canasta-vacia h2 { margin:0 0 6px; font-size:20px; color:#0F172A; }
+.canasta-vacia p { margin:0; color:#64748B; }
+@media (max-width: 900px) { .canasta-layout { grid-template-columns:1fr; } .canasta-resumen-card { flex-direction:column; align-items:flex-start; } .canasta-resumen-card__datos { width:100%; justify-content:space-between; } }
+@media (max-width: 640px) { .canasta-item { flex-wrap:wrap; } .canasta-item__subtotal { margin-left:auto; } .canasta-item__controles { flex-direction:row; align-items:center; width:100%; justify-content:space-between; } }
+
+/* ===== Checkout (Pantalla 4) ===== */
+.checkout-page { padding-top: 18px; max-width: 1120px; }
+.checkout-hero { padding: 18px 22px; margin-bottom: 18px; }
+.checkout-hero h1 { margin: 0; font-size: 32px; color: #173a61; font-weight: 800; }
+.checkout-hero__sub { margin: 6px 0 10px; color: #5f7390; font-size: 14px; }
+.checkout-estado { display: inline-flex; align-items: center; gap: 8px; color: #2f8a4e; font-weight: 700; font-size: 13px; }
+.checkout-estado__dot { width: 10px; height: 10px; border-radius: 999px; background: #2f8a4e; display: inline-block; }
+.checkout-layout { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.checkout-main { display: grid; gap: 18px; }
+.checkout-card { padding: 20px 22px; }
+.checkout-card__head { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 14px; }
+.checkout-card__head h2 { margin: 0; font-size: 16px; color: #173a61; font-weight: 700; }
+.checkout-card__head .muted { margin: 4px 0 0; color: #6b7f99; font-size: 13px; }
+.checkout-card__icon { width: 32px; height: 32px; border-radius: 10px; background: #eef4fb; color: #2b67b2; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; flex: 0 0 auto; }
+.checkout-franjas { display: grid; gap: 10px; }
+.checkout-franja { display: flex; align-items: center; gap: 12px; padding: 13px 14px; border: 1px solid #E2E8F0; border-radius: 10px; background: #fff; cursor: pointer; }
+.checkout-franja.is-selected { border: 1.5px solid #2563EB; background: #EFF6FF; }
+.checkout-franja__label { font-size: 14px; color: #1f3552; font-weight: 500; }
+.checkout-franja__badge { margin-left: auto; font-size: 11px; font-weight: 700; color: #2f7d57; background: #e8f6ee; padding: 6px 10px; border-radius: 6px; white-space: nowrap; }
+.checkout-note { margin: 14px 0 0; font-size: 12px; color: #6b7f99; display: flex; gap: 8px; align-items: flex-start; line-height: 1.5; }
+.checkout-note.muted { color: #7a8ba1; }
+.checkout-datos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.checkout-datos .mantine-TextInput-label { font-size: 13px; color: #5f7390; margin-bottom: 6px; }
+.checkout-datos .mantine-TextInput-input { background: #f6f8fb; border-color: #dbe5f2; color: #4a5f7a; min-height: 42px; }
+.checkout-pago { display: flex; align-items: flex-start; gap: 14px; padding: 14px 16px; border: 1px solid #E2E8F0; border-radius: 10px; background: #fbfdff; }
+.checkout-pago__radio { width: 20px; height: 20px; border-radius: 999px; border: 2px solid #2563EB; display: inline-flex; align-items: center; justify-content: center; margin-top: 2px; flex: 0 0 auto; }
+.checkout-pago__radio span { width: 10px; height: 10px; border-radius: 999px; background: #2563EB; display: block; }
+.checkout-pago__logo { width: 44px; height: 30px; border-radius: 6px; background: #dff1ff; color: #009ee3; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+.checkout-pago__title { font-weight: 700; color: #1f3552; font-size: 15px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.checkout-pago__badge { font-size: 11px; color: #5f7390; background: #eef2f7; padding: 4px 8px; border-radius: 6px; font-weight: 600; white-space: nowrap; }
+.checkout-pago__sub { font-size: 13px; color: #6b7f99; margin-top: 3px; }
+.checkout-resumen { padding: 20px; position: sticky; top: 16px; }
+.checkout-resumen h2 { margin: 0; font-size: 18px; color: #173a61; font-weight: 800; }
+.checkout-resumen__sub { margin: 4px 0 16px; color: #6b7f99; font-size: 13px; }
+.checkout-resumen__items { display: grid; gap: 14px; }
+.checkout-resumen__item { display: grid; grid-template-columns: 52px minmax(0,1fr) auto; gap: 12px; align-items: start; }
+.checkout-resumen__img { width: 52px; height: 52px; border-radius: 10px; background: #f3f6fa; border: 1px solid #e6ebf2; display: flex; align-items: center; justify-content: center; overflow: hidden; color: #8a98aa; font-size: 20px; }
+.checkout-resumen__img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.checkout-resumen__item-title { font-size: 14px; font-weight: 700; color: #223a59; line-height: 1.3; }
+.checkout-resumen__item-meta { font-size: 12px; color: #6b7f99; margin-top: 4px; }
+.checkout-resumen__item-total { font-size: 14px; font-weight: 700; color: #223a59; white-space: nowrap; }
+.checkout-resumen__divider { height: 1px; background: #e6ebf2; margin: 14px 0; }
+.checkout-resumen__row { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: #4f647f; margin-bottom: 10px; }
+.checkout-resumen__row > span:last-child { white-space: nowrap; }
+.checkout-resumen__row.is-green { color: #059669; font-weight: 500; }
+.checkout-resumen__total { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; color: #173a61; font-size: 15px; font-weight: 700; margin-bottom: 16px; }
+.checkout-resumen__total > span { white-space: nowrap; }
+.checkout-resumen__total strong { font-size: 20px; color: #2563EB; font-weight: 800; white-space: nowrap; }
+.checkout-pay-btn { width: 100%; min-height: 48px; border: 0; border-radius: 10px; background: #2563EB; color: #fff; font-size: 18px; font-weight: 700; cursor: pointer; box-shadow: 0 2px 8px rgba(37,99,235,0.2); }
+.checkout-pay-btn:hover:not(:disabled) { background: #1d4ed8; }
+.checkout-pay-btn:disabled { background: #93b4f5; color: #fff; cursor: not-allowed; box-shadow: none; }
+.checkout-legal { margin: 14px 0 0; font-size: 12px; color: #7a8ba1; line-height: 1.55; text-align: center; }
+.checkout-safe { margin: 16px 0 0; font-size: 13px; color: #7a8ba1; display: flex; gap: 8px; align-items: center; justify-content: center; }
+@media (max-width: 980px) {
+  .checkout-layout { grid-template-columns: 1fr; }
+  .checkout-datos { grid-template-columns: 1fr; }
+  .checkout-resumen { position: static; }
+}

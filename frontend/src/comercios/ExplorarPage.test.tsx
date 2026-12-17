@@ -4,8 +4,16 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ExplorarPage } from './ExplorarPage';
 
-const mocks = vi.hoisted(() => ({ api: vi.fn(), listar: vi.fn() }));
-vi.mock('../api', () => ({ api: mocks.api, direccionesApi: { listar: mocks.listar } }));
+const mocks = vi.hoisted(() => ({
+  api: vi.fn(),
+  listar: vi.fn(),
+  listarPedidos: vi.fn(),
+}));
+vi.mock('../api', () => ({
+  api: mocks.api,
+  direccionesApi: { listar: mocks.listar },
+  pedidosApi: { listar: mocks.listarPedidos },
+}));
 vi.mock('../auth/contexto', () => ({ useAuth: () => ({ token: 'token' }) }));
 vi.mock('./MapaExploracion', () => ({
   MapaExploracion: () => <div data-testid="mapa-exploracion" />,
@@ -14,6 +22,7 @@ vi.mock('./MapaExploracion', () => ({
 describe('ExplorarPage', () => {
   beforeEach(() => {
     mocks.api.mockReset(); mocks.listar.mockReset().mockResolvedValue([]);
+    mocks.listarPedidos.mockReset().mockResolvedValue([]);
     mocks.api.mockImplementation((path: string) => path === '/categorias' ? Promise.resolve([]) : Promise.resolve([]));
     vi.stubGlobal(
       'ResizeObserver',
