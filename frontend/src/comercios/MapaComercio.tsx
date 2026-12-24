@@ -5,9 +5,14 @@ import { crearMapa, crearMarcador } from '../mapas/maplibre';
 interface MapaComercioProps {
   latitud: number;
   longitud: number;
+  alto?: number;
 }
 
-export function MapaComercio({ latitud, longitud }: MapaComercioProps) {
+export function MapaComercio({
+  latitud,
+  longitud,
+  alto = 260,
+}: MapaComercioProps) {
   const contenedor = useRef<HTMLDivElement>(null);
   const mapa = useRef<Map | null>(null);
   const marcador = useRef<Marker | null>(null);
@@ -48,7 +53,7 @@ export function MapaComercio({ latitud, longitud }: MapaComercioProps) {
     return (
       <div
         className="panel panel--warn"
-        style={{ height: 260, display: 'grid', placeItems: 'center' }}
+        style={{ height: alto, display: 'grid', placeItems: 'center' }}
         role="alert"
       >
         {error}
@@ -57,10 +62,10 @@ export function MapaComercio({ latitud, longitud }: MapaComercioProps) {
   }
 
   return (
-    <div className="mapa-ubicacion" style={{ height: 260 }}>
+    <div className="mapa-ubicacion" style={{ height: alto }}>
       <div
         ref={contenedor}
-        style={{ height: 260, width: '100%', borderRadius: 12 }}
+        style={{ height: alto, width: '100%', borderRadius: 12 }}
         aria-label="Mapa del comercio"
       />
     </div>

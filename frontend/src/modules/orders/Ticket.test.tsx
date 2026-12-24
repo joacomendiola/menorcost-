@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   obtenerPorCodigo: vi.fn(),
   calificar: vi.fn(),
   crearReporte: vi.fn(),
+  reintentar: vi.fn(),
+  redirigir: vi.fn(),
   show: vi.fn(),
 }));
 
@@ -31,6 +33,14 @@ vi.mock('../../auth/contexto', () => ({
   useAuth: () => ({ token: 'token', cargando: false }),
 }));
 
+vi.mock('./checkoutApi', () => ({
+  checkoutApi: { reintentar: mocks.reintentar },
+}));
+
+vi.mock('./redireccion', () => ({
+  redirigirFueraDeLaApp: mocks.redirigir,
+}));
+
 vi.mock('@mantine/notifications', () => ({
   notifications: { show: mocks.show },
 }));
@@ -48,9 +58,9 @@ const pedidoBase: PedidoTicket = {
   estado: 'ENTREGADO',
   fechaPedido: '2026-01-01T00:00:00.000Z',
   fechaEntrega: '2026-01-02T12:00:00.000Z',
-  subtotal: 1000,
-  tarifaServicio: 0,
-  total: 1000,
+  subtotal: '1000.00',
+  tarifaServicio: '0.00',
+  total: '1000.00',
   comercio: { idComercio: 'c1', nombre: 'Local' },
   franjaHorario: null,
   localAbierto: true,
@@ -61,8 +71,8 @@ const pedidoBase: PedidoTicket = {
       titulo: 'Producto',
       imagen: null,
       cantidad: 1,
-      precioUnitario: 1000,
-      subtotal: 1000,
+      precioUnitario: '1000.00',
+      subtotal: '1000.00',
     },
   ],
   calificacion: null,
@@ -79,6 +89,7 @@ function renderTicket() {
       <MemoryRouter initialEntries={['/pedido/MC-1']}>
         <Routes>
           <Route path="/pedido/:codigo" element={<Ticket />} />
+          <Route path="/checkout/resultado" element={<div>Resultado pago</div>} />
         </Routes>
       </MemoryRouter>
     </MantineProvider>,
@@ -105,6 +116,7 @@ beforeEach(() => {
   mocks.crearReporte.mockResolvedValue({
     id_reporte: 9,
     motivo: 'El producto estaba en mal estado/era diferente',
+    motivoCodigo: 'PRODUCTO_MAL_ESTADO',
     descripcion: null,
     estado_reporte: 'PENDIENTE_REVISION',
     tipo_destino: 'COMERCIO',
@@ -166,7 +178,7 @@ describe('Ticket · calificación', () => {
     expect(screen.getByText('8/250')).toBeTruthy();
   });
 
-  it('no muestra el formulario de calificación si el pedido no fue entregado', async () => {
+  it('no muestra calificación pero sí reporte en pedidos en conflicto', async () => {
     mocks.obtenerPorCodigo.mockResolvedValue(
       pedido({ estado: 'PENDIENTE_DE_RETIRO' }),
     );
@@ -174,8 +186,19 @@ describe('Ticket · calificación', () => {
     await screen.findByText('MC-1');
 
     expect(screen.queryByText('Calificá tu pedido')).toBeNull();
-    // El cliente solo puede reportar pedidos ya entregados (CU-2.06).
-    expect(screen.queryByText('Reportar problema')).toBeNull();
+    // CU-5.02: el cliente puede reportar pedidos finalizados o en conflicto.
+    expect(screen.getByText('Reportar problema')).toBeTruthy();
+  });
+
+  it('muestra reporte en un pedido cancelado', async () => {
+    mocks.obtenerPorCodigo.mockResolvedValue(
+      pedido({ estado: 'CANCELADO' }),
+    );
+    renderTicket();
+    await screen.findByText('MC-1');
+
+    expect(screen.queryByText('Calificá tu pedido')).toBeNull();
+    expect(screen.getByText('Reportar problema')).toBeTruthy();
   });
 
   it('muestra el resumen cuando el pedido ya fue calificado', async () => {
@@ -217,6 +240,62 @@ describe('Ticket · calificación', () => {
   });
 });
 
+describe('Ticket · pago', () => {
+  it('muestra el QR solo cuando el pago está aprobado', async () => {
+    renderTicket();
+
+    expect(
+      await screen.findByRole('img', {
+        name: 'Código QR del pedido MC-1',
+      }),
+    ).toBeTruthy();
+  });
+
+  it('no muestra el QR si el pago no está aprobado', async () => {
+    mocks.obtenerPorCodigo.mockResolvedValue(
+      pedido({ estado: 'PENDIENTE_DE_RETIRO', pagoEstado: 'PENDIENTE' }),
+    );
+    renderTicket();
+
+    await screen.findByText('MC-1');
+
+    expect(
+      screen.queryByRole('img', { name: 'Código QR del pedido MC-1' }),
+    ).toBeNull();
+    expect(screen.getByText('QR no disponible')).toBeTruthy();
+  });
+
+  it('en un pedido pendiente de pago no muestra QR y permite reintentar', async () => {
+    mocks.obtenerPorCodigo.mockResolvedValue(
+      pedido({ estado: 'PENDIENTE_PAGO', pagoEstado: 'RECHAZADO' }),
+    );
+    mocks.reintentar.mockResolvedValue({
+      idPedido: 'p1',
+      estado: 'PENDIENTE_PAGO',
+      urlRedireccion: 'https://mp.test/ORD-2',
+    });
+
+    renderTicket();
+
+    await screen.findByText('MC-1');
+
+    expect(
+      screen.queryByRole('img', { name: 'Código QR del pedido MC-1' }),
+    ).toBeNull();
+    expect(screen.getByText('Pago pendiente')).toBeTruthy();
+    expect(
+      screen.getByText(/El QR se habilita cuando Mercado Pago confirme/),
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar pago' }));
+
+    await waitFor(() => {
+      expect(mocks.reintentar).toHaveBeenCalledWith('token', 'p1');
+      expect(mocks.redirigir).toHaveBeenCalledWith('https://mp.test/ORD-2');
+    });
+  });
+});
+
 describe('Ticket · reportes', () => {
   it('exige descripción cuando el motivo es "Otro"', async () => {
     renderTicket();
@@ -237,18 +316,48 @@ describe('Ticket · reportes', () => {
     expect(mocks.crearReporte).not.toHaveBeenCalled();
   });
 
+  it('exige descripción también en los motivos predefinidos', async () => {
+    renderTicket();
+    await screen.findByText('MC-1');
+
+    await elegirMotivo('El producto estaba en mal estado/era diferente');
+    fireEvent.submit(
+      screen.getByRole('button', { name: 'Enviar reporte' }).closest('form')!,
+    );
+
+    await waitFor(() =>
+      expect(mocks.show).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: 'Por favor, especifica brevemente el problema ocurrido',
+        }),
+      ),
+    );
+    expect(mocks.crearReporte).not.toHaveBeenCalled();
+  });
+
+  it('oculta motivos que no corresponden al estado del pedido', async () => {
+    renderTicket();
+    await screen.findByText('MC-1');
+
+    await elegirMotivo('El producto estaba en mal estado/era diferente');
+    expect(screen.queryByText('El comercio estaba cerrado al ir a retirar')).toBeNull();
+  });
+
   it('envía un reporte al comercio y actualiza el estado del ticket', async () => {
     renderTicket();
     await screen.findByText('MC-1');
 
     await elegirMotivo('El producto estaba en mal estado/era diferente');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Descripción del problema' }), {
+      target: { value: 'El producto estaba vencido' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Enviar reporte' }));
 
     await waitFor(() =>
       expect(mocks.crearReporte).toHaveBeenCalledWith('token', {
         idPedido: 'p1',
-        motivo: 'El producto estaba en mal estado/era diferente',
-        descripcion: undefined,
+        motivoCodigo: 'PRODUCTO_MAL_ESTADO',
+        descripcion: 'El producto estaba vencido',
         tipo_destino: 'COMERCIO',
       }),
     );
@@ -281,7 +390,8 @@ describe('Ticket · reportes', () => {
   it('advierte si el reporte se guardó pero no se notificó a soporte', async () => {
     mocks.crearReporte.mockResolvedValue({
       id_reporte: 9,
-      motivo: 'El comercio estaba cerrado al ir a retirar',
+      motivo: 'El producto estaba en mal estado/era diferente',
+      motivoCodigo: 'PRODUCTO_MAL_ESTADO',
       descripcion: null,
       estado_reporte: 'PENDIENTE_REVISION',
       tipo_destino: 'COMERCIO',
@@ -295,7 +405,10 @@ describe('Ticket · reportes', () => {
     renderTicket();
     await screen.findByText('MC-1');
 
-    await elegirMotivo('El comercio estaba cerrado al ir a retirar');
+    await elegirMotivo('El producto estaba en mal estado/era diferente');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Descripción del problema' }), {
+      target: { value: 'Producto vencido' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Enviar reporte' }));
 
     await waitFor(() =>

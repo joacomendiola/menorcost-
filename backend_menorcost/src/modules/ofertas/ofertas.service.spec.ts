@@ -97,6 +97,7 @@ describe('OffersService', () => {
     reservations = {
       getReservedUnitsForOffer: vi.fn().mockResolvedValue(0),
       getReservedUnitsForOwner: vi.fn().mockResolvedValue(0),
+      getReservedUnitsByOfferForOwner: vi.fn().mockResolvedValue(new Map()),
     };
 
     simuladorPrecios = {
@@ -226,11 +227,18 @@ describe('OffersService', () => {
   });
 
   it('lista las ofertas del comerciante', async () => {
+    vi.mocked(reservations.getReservedUnitsByOfferForOwner).mockResolvedValueOnce(
+      new Map([[offerDetails.id, 3]]),
+    );
+
     await expect(service.listByOwner('user-1')).resolves.toEqual([
-      offerDetails,
+      { ...offerDetails, unidadesReservadas: 3 },
     ]);
 
     expect(repository.listByOwner).toHaveBeenCalledWith('user-1');
+    expect(reservations.getReservedUnitsByOfferForOwner).toHaveBeenCalledWith(
+      'user-1',
+    );
   });
 
   it('calcula las métricas del panel para las ofertas del comerciante', async () => {

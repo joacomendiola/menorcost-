@@ -14,7 +14,7 @@ describe('CatalogoService', () => {
     expect(prisma.producto.findMany).not.toHaveBeenCalled();
   });
 
-  it('incluye relación de comercio habilitado y ordena por cercanía', async () => {
+  it('incluye relaci??n de comercio habilitado y ordena por cercan??a', async () => {
     prisma.producto.findMany.mockResolvedValue([
       { idProducto: 'cerca', comercio: { idComercio: 'c1', latitud: -34.6, longitud: -58.4 }, categoria: {} },
       { idProducto: 'lejos', comercio: { idComercio: 'c2', latitud: -35, longitud: -58 }, categoria: {} },
@@ -28,7 +28,7 @@ describe('CatalogoService', () => {
     expect(resultado[0].comercio.latitud).toBe(-34.6);
   });
 
-  it('incluye productos de las subcategorías al filtrar por categoría raíz', async () => {
+  it('incluye productos de las subcategor??as al filtrar por categor??a ra??z', async () => {
     prisma.producto.findMany.mockResolvedValue([]);
     await service.listar({ categoriaId: 'raiz-1' });
     expect(prisma.producto.findMany).toHaveBeenCalledWith(expect.objectContaining({
@@ -41,7 +41,7 @@ describe('CatalogoService', () => {
     }));
   });
 
-  it('calcula la fecha mínima de vigencia según el día de Argentina', async () => {
+  it('calcula la fecha m??nima de vigencia seggn el d??a de Argentina', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-11-14T02:00:00.000Z'));
     prisma.producto.findMany.mockResolvedValue([]);
@@ -49,6 +49,19 @@ describe('CatalogoService', () => {
     expect(prisma.producto.findMany).toHaveBeenCalledWith(expect.objectContaining({
       where: expect.objectContaining({
         fechaVencimiento: { gte: new Date('2026-11-13T00:00:00.000Z') },
+      }),
+    }));
+  });
+
+  it('filtra por comercio cuando se indica comercioId', async () => {
+    prisma.producto.findMany.mockResolvedValue([]);
+    await service.listar({ comercioId: 'com-1' });
+    expect(prisma.producto.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({
+        comercio: expect.objectContaining({
+          estado: 'HABILITADO',
+          idComercio: 'com-1',
+        }),
       }),
     }));
   });

@@ -4,11 +4,16 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { InicioClientePage } from "./InicioClientePage";
 
-const mocks = vi.hoisted(() => ({ api: vi.fn(), listar: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  api: vi.fn(),
+  listar: vi.fn(),
+  listarNotificaciones: vi.fn(),
+}));
 
 vi.mock("../api", () => ({
   api: mocks.api,
   direccionesApi: { listar: mocks.listar },
+  notificacionesApi: { listar: mocks.listarNotificaciones },
 }));
 vi.mock("../auth/contexto", () => ({
   useAuth: () => ({
@@ -78,8 +83,15 @@ function renderizar() {
 
 describe("InicioClientePage", () => {
   beforeEach(() => {
-    mocks.api.mockReset().mockResolvedValue([producto]);
+    mocks.api.mockReset().mockImplementation(async (ruta: string) =>
+      ruta === "/categorias"
+        ? []
+        : ruta.startsWith("/catalogo?")
+          ? [producto]
+          : [],
+    );
     mocks.listar.mockReset().mockResolvedValue([direccion]);
+    mocks.listarNotificaciones.mockReset().mockResolvedValue([]);
   });
 
   it("muestra la dirección, el mapa y los locales agrupados por comercio", async () => {
@@ -89,19 +101,19 @@ describe("InicioClientePage", () => {
       await screen.findByTestId("mapa-inicio-cliente"),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /Ushuaia · Casa/ }),
-    ).toBeInTheDocument();
+      screen.getByRole("button", { name: "Cambiar dirección de referencia" }),
+    ).toHaveTextContent("San Martín 1200, Ushuaia");
     expect(
-      screen.getByRole("heading", { name: "Locales cercanos" }),
+      screen.getByRole("heading", { name: "Comercios cercanos con ofertas" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Almacén del Centro")).toBeInTheDocument();
+    expect(screen.getAllByText("Almacén del Centro").length).toBeGreaterThan(0);
     expect(screen.getByText("Leche entera")).toBeInTheDocument();
     expect(screen.getByText("Abierto")).toHaveClass("is-open");
     expect(
       screen
         .getByText("Abierto")
         .querySelector(".inicio-cliente__status-dot"),
-    ).toHaveClass("is-open");
+    ).toBeInTheDocument();
     expect(mocks.api).toHaveBeenCalledWith(
       "/catalogo?latitud=-54.8019&longitud=-68.3029",
     );
@@ -109,11 +121,12 @@ describe("InicioClientePage", () => {
 
   it("lleva el buscador a la exploración con la consulta ingresada", async () => {
     renderizar();
-    await screen.findByText("Almacén del Centro");
+    await screen.findAllByText("Almacén del Centro");
 
-    fireEvent.change(screen.getByRole("textbox", { name: "Buscar locales" }), {
-      target: { value: "Almacén" },
-    });
+    fireEvent.change(
+      screen.getByRole("textbox", { name: /Qué buscás hoy/ }),
+      { target: { value: "Almacén" } },
+    );
     fireEvent.click(screen.getByRole("button", { name: "Buscar" }));
 
     await waitFor(() => {
@@ -128,6 +141,8 @@ describe("InicioClientePage", () => {
     expect(
       await screen.findByRole("button", { name: "Agregar dirección" }),
     ).toBeInTheDocument();
-    expect(mocks.api).not.toHaveBeenCalled();
+    expect(mocks.api).not.toHaveBeenCalledWith(
+      expect.stringMatching(/^\/catalogo\?/),
+    );
   });
 });

@@ -293,6 +293,49 @@ export interface ListarResenasQuery {
   cursor?: number;
 }
 
+export interface MerchantMetrics {
+  periodo: { desde: string; hasta: string };
+  facturacion: {
+    brutoPagado: number;
+    pedidosPagados: number;
+    ticketPromedio: number;
+  };
+  mermaEvitada: {
+    montoBruto: number;
+    unidadesEntregadas: number;
+    cambioPorcentual: number | null;
+    tasaPorcentual: number | null;
+    nivel: 'ALTA' | 'MEDIA' | 'BAJA' | null;
+    unidadesSinVender: number | null;
+  };
+  retiros: {
+    efectividadPorcentual: number | null;
+    entregados: number;
+    canceladosPorFaltaRetiro: number;
+  };
+  clientes: {
+    recurrentes: number;
+    unicos: number;
+    porcentajeRecurrentes: number | null;
+  };
+  evolucionSemanal: Array<{
+    inicio: string;
+    fin: string;
+    label: string;
+    mermaBruta: number;
+    unidadesEntregadas: number;
+  }>;
+}
+
+export const merchantMetricsApi = {
+  obtenerResumen: (token: string, desde: string, hasta: string) => {
+    const params = new URLSearchParams({ desde, hasta });
+    return api<MerchantMetrics>(`/merchant-metrics/overview?${params}`, {
+      token,
+    });
+  },
+};
+
 export type EstadoPedido =
   | 'PENDIENTE_DE_RETIRO'
   | 'ENTREGADO'
@@ -304,20 +347,20 @@ export interface PedidoTicketItem {
   titulo: string;
   imagen: string | null;
   cantidad: number;
-  precioUnitario: number;
-  subtotal: number;
+  precioUnitario: string;
+  subtotal: string;
 }
 
 export interface PedidoTicket {
   idPedido: string;
   codigoAlfanumerico: string;
   codigoQR: string;
-  estado: EstadoPedido;
+  estado: EstadoPedido | 'PENDIENTE_PAGO';
   fechaPedido: string;
   fechaEntrega: string | null;
-  subtotal: number;
-  tarifaServicio: number;
-  total: number;
+  subtotal: string;
+  tarifaServicio: string;
+  total: string;
   comercio: { idComercio: string; nombre: string } | null;
   franjaHorario: { inicio: string; fin: string } | null;
   localAbierto: boolean | null;
@@ -332,6 +375,7 @@ export interface PedidoTicket {
   misReportes: Array<{
     id: number;
     motivo: string;
+    motivoCodigo?: MotivoReporte | null;
     estado: string;
     fecha: string;
   }>;
@@ -348,6 +392,7 @@ export interface PedidoReportableComerciante {
   reporteAbierto: {
     id_reporte: number;
     motivo: string;
+    motivoCodigo?: MotivoReporte | null;
     estado_reporte: string;
     fecha_reporte: string;
   } | null;
@@ -356,9 +401,9 @@ export interface PedidoReportableComerciante {
 export interface PedidoResumen {
   idPedido: string;
   codigoAlfanumerico: string;
-  estado: EstadoPedido;
+  estado: EstadoPedido | 'PENDIENTE_PAGO';
   fechaPedido: string;
-  total: number;
+  total: string;
   comercio: { idComercio: string; nombre: string } | null;
   franjaHorario: { inicio: string; fin: string } | null;
   itemsCantidad: number;
@@ -400,10 +445,11 @@ export interface PedidoComercio {
   estado: EstadoPedido | 'PENDIENTE_PAGO';
   fechaPedido: string;
   fechaEntrega: string | null;
-  total: number;
+  total: string;
   cliente: { nombre: string; apellido: string } | null;
   pagoEstado: string | null;
-  items: Array<{ titulo: string; cantidad: number }>;
+  franjaHorario: { inicio: string; fin: string } | null;
+  items: Array<{ titulo: string; cantidad: number; imagen: string | null }>;
 }
 
 export interface EntregaValidada {
@@ -471,9 +517,19 @@ export const reputacionApi = {
 
 /* ---------- Reportes (Pantalla 22 y 23) ---------- */
 
+export type MotivoReporte =
+  | 'PRODUCTO_MAL_ESTADO'
+  | 'COMERCIO_CERRADO'
+  | 'PRECIO_NO_RESPETADO'
+  | 'CLIENTE_NO_RETIRO'
+  | 'CANCELACION_INDEBIDA'
+  | 'COMPORTAMIENTO_INADECUADO'
+  | 'OTRO';
+
 export interface ReporteCreado {
   id_reporte: number;
   motivo: string;
+  motivoCodigo?: MotivoReporte | null;
   descripcion: string | null;
   estado_reporte: string;
   tipo_destino: 'COMERCIO' | 'CLIENTE';
@@ -488,6 +544,7 @@ export interface ReporteCreado {
 export interface ReporteMio {
   id_reporte: number;
   motivo: string;
+  motivoCodigo?: MotivoReporte | null;
   descripcion: string | null;
   estado_reporte: string;
   tipo_destino: string;
@@ -529,8 +586,8 @@ export const reportesApi = {
     token: string,
     data: {
       idPedido: string;
-      motivo: string;
-      descripcion?: string;
+      motivoCodigo: MotivoReporte;
+      descripcion: string;
       tipo_destino: 'COMERCIO' | 'CLIENTE';
     },
   ) =>
@@ -646,6 +703,7 @@ export type EstadoDenuncia =
 export interface AdminDenuncia {
   id_reporte: number;
   motivo: string;
+  motivoCodigo?: MotivoReporte | null;
   descripcion: string | null;
   estado_reporte: EstadoDenuncia;
   tipo_destino: 'COMERCIO' | 'CLIENTE';

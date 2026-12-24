@@ -1,4 +1,4 @@
-import type { BadgeTone } from '../../components/ui/Badge';
+﻿import type { BadgeTone } from '../../components/ui/Badge';
 
 export interface EstadoMeta {
   label: string;
@@ -7,15 +7,15 @@ export interface EstadoMeta {
 
 /**
  * Etiquetas visibles de los estados del pedido. La UI nunca muestra el enum
- * crudo (`PENDIENTE_DE_RETIRO`): siempre pasa por este mapa.
+ * crudo (PENDIENTE_DE_RETIRO): siempre pasa por este mapa.
  */
 export const ESTADO_PEDIDO_META: Record<string, EstadoMeta> = {
   PENDIENTE_PAGO: { label: 'Pendiente de pago', tone: 'pend' },
   PENDIENTE_DE_RETIRO: { label: 'Pendiente de retiro', tone: 'pend' },
   ENTREGADO: { label: 'Entregado', tone: 'ok' },
-  CANCELADO: { label: 'Cancelado', tone: 'bad' },
+  CANCELADO: { label: 'Cancelado por el usuario', tone: 'bad' },
   CANCELADO_POR_FALTA_RETIRO: {
-    label: 'Cancelado por falta de retiro',
+    label: 'Sin retirar / Cancelado',
     tone: 'bad',
   },
 };
@@ -28,13 +28,13 @@ export const ESTADO_PAGO_META: Record<string, EstadoMeta> = {
 };
 
 export function metaEstadoPedido(estado: string | null | undefined): EstadoMeta {
-  if (!estado) return { label: '—', tone: 'neutro' };
+  if (!estado) return { label: '-', tone: 'neutro' };
 
   return ESTADO_PEDIDO_META[estado] ?? { label: estado, tone: 'neutro' };
 }
 
 export function metaEstadoPago(estado: string | null | undefined): EstadoMeta {
-  if (!estado) return { label: '—', tone: 'neutro' };
+  if (!estado) return { label: '-', tone: 'neutro' };
 
   return ESTADO_PAGO_META[estado] ?? { label: estado, tone: 'neutro' };
 }

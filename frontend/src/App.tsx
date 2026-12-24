@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+﻿import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { RedirectInicio } from "./auth/RedirectInicio";
 import { RutaProtegida, RutaPublica, RutaComerciante, RutaAdmin, RutaCliente } from './auth/Rutas';
 import { DetalleOfertaPage } from './comercios/DetalleOfertaPage';
@@ -17,6 +17,7 @@ import { BajasTab } from './modules/admin/BajasTab';
 import { DenunciasTab } from './modules/admin/DenunciasTab';
 import { Reviews } from './modules/merchant/Reviews';
 import { Checkout } from './modules/orders/Checkout';
+import { ResultadoPagoPage } from './modules/orders/ResultadoPagoPage';
 import { Ticket } from './modules/orders/Ticket';
 import { MisPedidosPage } from './modules/orders/MisPedidosPage';
 import { ComercioEstadoPage } from './pages/ComercioEstadoPage';
@@ -29,7 +30,7 @@ import { VerificarCorreo } from './pages/VerificarCorreo';
 import { NuevaOfertaPage } from './ofertas/NewOfertaPage';
 import { PanelComerciante } from './modules/merchant/PanelComerciante';
 import { PedidosPanel } from './modules/merchant/PedidosPanel';
-import { ResumenPanel } from './modules/merchant/ResumenPanel';
+import { DetallePedidoComerciante } from './modules/merchant/DetallePedidoComerciante';
 
 import { MisOfertasPage } from './ofertas/MisOfertasPage';
 
@@ -38,10 +39,11 @@ export default function App() {
   const esPanelComerciante = pathname.startsWith('/panel');
   const esInicioCliente = pathname === '/inicio';
   const esExploracionCliente = pathname === '/buscar';
+  const ocultarTopBar = esPanelComerciante || esInicioCliente || esExploracionCliente || pathname === '/perfil' || pathname === '/mis-pedidos' || pathname.startsWith('/canastas') || pathname.startsWith('/checkout') || pathname.startsWith('/pedido/');
 
   return (
     <>
-      {!esPanelComerciante && !esInicioCliente && !esExploracionCliente && <TopBar />}
+      {!ocultarTopBar && <TopBar />}
 
       <Routes>
         <Route element={<RutaPublica />}>
@@ -93,6 +95,7 @@ export default function App() {
           />
 
           <Route path="/pedido/:codigo" element={<Ticket />} />
+          <Route path="/checkout/resultado" element={<ResultadoPagoPage />} />
           <Route path="/checkout/:comercioId" element={<Checkout />} />
           <Route
             path="/mis-pedidos"
@@ -105,9 +108,10 @@ export default function App() {
         {/* RUTAS COMERCIANTE */}
         <Route element={<RutaComerciante />}>
           <Route path="/panel" element={<PanelComerciante />}>
-            <Route index element={<ResumenPanel />} />
-            <Route path="resumen" element={<ResumenPanel />} />
+            <Route index element={<Navigate to="/panel/pedidos" replace />} />
+            <Route path="resumen" element={<Navigate to="/panel/pedidos" replace />} />
             <Route path="pedidos" element={<PedidosPanel />} />
+            <Route path="pedidos/:codigo" element={<DetallePedidoComerciante />} />
             <Route path="productos" element={<MisOfertasPage />} />
             <Route path="mi-local" element={<PerfilComercioPage />} />
             <Route path="horarios" element={<HorariosComercioPage />} />
@@ -116,7 +120,7 @@ export default function App() {
           </Route>
         </Route>
 
-        {/* RUTAS ADMIN · Backoffice (Pantallas 24, 25 y 26) */}
+        {/* RUTAS ADMIN Â· Backoffice (Pantallas 24, 25 y 26) */}
         <Route element={<RutaAdmin />}>
           <Route path="/admin" element={<Backoffice />}>
             <Route index element={<Navigate to="altas" replace />} />
@@ -134,3 +138,4 @@ export default function App() {
     </>
   );
 }
+

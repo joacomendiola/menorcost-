@@ -17,6 +17,8 @@ describe('OffersExpirationService', () => {
     comercioId: '22222222-2222-4222-8222-222222222222',
     titulo: 'Canasta de verduras',
     fechaVencimiento: new Date('2026-11-02T00:00:00.000Z'),
+    stock: 3,
+    estado: 'ACTIVO' as const,
     comercio: {
       userId: '33333333-3333-4333-8333-333333333333',
     },
@@ -63,7 +65,7 @@ describe('OffersExpirationService', () => {
 
     expect(prisma.producto.findMany).toHaveBeenCalledWith({
       where: {
-        estado: 'ACTIVO',
+        estado: { in: ['ACTIVO', 'PAUSADO'] },
         fechaVencimiento: {
           lt: new Date('2026-11-03T00:00:00.000Z'),
         },
@@ -73,6 +75,8 @@ describe('OffersExpirationService', () => {
         comercioId: true,
         titulo: true,
         fechaVencimiento: true,
+        stock: true,
+        estado: true,
         comercio: {
           select: {
             userId: true,
@@ -84,7 +88,7 @@ describe('OffersExpirationService', () => {
     expect(transaction.producto.updateMany).toHaveBeenCalledWith({
       where: {
         idProducto: expiredOffer.idProducto,
-        estado: 'ACTIVO',
+        estado: expiredOffer.estado,
       },
       data: {
         estado: 'VENCIDO_ELIMINADO',
@@ -97,9 +101,10 @@ describe('OffersExpirationService', () => {
       data: {
         productoId: expiredOffer.idProducto,
         comercioId: expiredOffer.comercioId,
-        estadoAnterior: 'ACTIVO',
+        estadoAnterior: expiredOffer.estado,
         estadoNuevo: 'VENCIDO_ELIMINADO',
         fechaVencimiento: expiredOffer.fechaVencimiento,
+        unidadesSinVender: expiredOffer.stock,
       },
     });
 

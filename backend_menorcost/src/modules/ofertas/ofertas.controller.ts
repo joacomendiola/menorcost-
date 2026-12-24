@@ -27,6 +27,7 @@ import type {
   OfferDetails,
   OfferRecord,
   OfferDashboardSummary,
+  OfferWithReservations,
 } from './ofertas-creation.ports.js';
 import { OffersService } from './ofertas.service.js';
 
@@ -39,7 +40,7 @@ export class OffersController {
   @Get()
   list(
     @CurrentUser() usuario: AuthenticatedUser,
-  ): Promise<OfferDetails[]> {
+  ): Promise<OfferWithReservations[]> {
     return this.offersService.listByOwner(usuario.id);
   }
 

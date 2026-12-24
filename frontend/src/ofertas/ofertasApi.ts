@@ -23,6 +23,10 @@ export type Offer = {
   estado: OfferStatus;
 };
 
+export type OfferWithReservations = Offer & {
+  unidadesReservadas: number;
+};
+
 export type OfferDashboardSummary = {
   total: number;
   activas: number;

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import { Button, Text } from '@mantine/core';
 
 type CodigoDetectado = { rawValue: string };
@@ -8,7 +8,7 @@ type DetectorCtor = new (opciones?: { formats?: string[] }) => {
 };
 
 /**
- * `BarcodeDetector` es una API del navegador que todavía no está en todos
+ * BarcodeDetector es una API del navegador que todavía no está en todos
  * (Firefox y Safari no la exponen). Si no está, se avisa y se usa el ingreso
  * manual del código: nunca se rompe el flujo de mostrador.
  */
@@ -149,7 +149,7 @@ export function EscanerQR({
         loading={iniciando}
         onClick={() => (activo ? detener() : void iniciar())}
       >
-        {activo ? 'Detener cámara' : 'Escanear QR'}
+        {activo ? 'Detener cámara' : 'Escanear Código QR'}
       </Button>
 
       {!soportado && (

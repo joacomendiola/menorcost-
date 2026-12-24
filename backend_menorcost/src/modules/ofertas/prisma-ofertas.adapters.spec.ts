@@ -72,6 +72,7 @@ describe('Adaptadores Prisma de ofertas', () => {
     },
     pedidoItem: {
       aggregate: vi.fn(),
+      groupBy: vi.fn(),
     },
   };
 
@@ -488,6 +489,39 @@ describe('Adaptadores Prisma de ofertas', () => {
       _sum: {
         cantidad: true,
       },
+    });
+  });
+
+  it('agrupa las unidades reservadas pendientes por oferta del comerciante', async () => {
+    prismaMock.pedidoItem.groupBy.mockResolvedValueOnce([
+      { productoId: 'producto-1', _sum: { cantidad: 4 } },
+      { productoId: 'producto-2', _sum: { cantidad: 0 } },
+    ]);
+
+    await expect(
+      reservations.getReservedUnitsByOfferForOwner(userId),
+    ).resolves.toEqual(
+      new Map([
+        ['producto-1', 4],
+        ['producto-2', 0],
+      ]),
+    );
+
+    expect(prismaMock.pedidoItem.groupBy).toHaveBeenCalledWith({
+      by: ['productoId'],
+      where: {
+        producto: {
+          is: {
+            comercio: {
+              is: { userId },
+            },
+          },
+        },
+        pedido: {
+          is: { estado: 'PENDIENTE_DE_RETIRO' },
+        },
+      },
+      _sum: { cantidad: true },
     });
   });
 

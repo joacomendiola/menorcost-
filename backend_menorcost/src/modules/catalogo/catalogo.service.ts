@@ -67,6 +67,7 @@ export class CatalogoService {
         comercio: {
           estado: 'HABILITADO',
           abierto: filtros.abierto === true ? true : undefined,
+          ...(filtros.comercioId ? { idComercio: filtros.comercioId } : {}),
         },
       },
       include: {
@@ -76,6 +77,8 @@ export class CatalogoService {
             idComercio: true,
             nombreFantasia: true,
             localidad: true,
+            calle: true,
+            numero: true,
             logoUrl: true,
             abierto: true,
             latitud: true,

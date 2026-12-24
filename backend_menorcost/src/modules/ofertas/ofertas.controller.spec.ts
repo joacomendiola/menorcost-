@@ -68,7 +68,9 @@ describe('OffersController', () => {
 
   beforeEach(async () => {
     createOffer = vi.fn().mockResolvedValue(offer);
-    listOffers = vi.fn().mockResolvedValue([offerDetails]);
+    listOffers = vi.fn().mockResolvedValue([
+      { ...offerDetails, unidadesReservadas: 2 },
+    ]);
     getOffer = vi.fn().mockResolvedValue(offerDetails);
     updateOffer = vi.fn().mockResolvedValue(offerDetails);
     updateStatusOffer = vi.fn().mockResolvedValue({
@@ -111,7 +113,9 @@ describe('OffersController', () => {
   it('lista las ofertas del usuario autenticado', async () => {
     await expect(
       controller.list(usuario),
-    ).resolves.toEqual([offerDetails]);
+    ).resolves.toEqual([
+      { ...offerDetails, unidadesReservadas: 2 },
+    ]);
 
     expect(listOffers).toHaveBeenCalledWith('user-1');
   });

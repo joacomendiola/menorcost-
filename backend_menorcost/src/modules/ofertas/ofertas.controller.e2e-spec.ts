@@ -77,7 +77,9 @@ describe('Endpoints HTTP de ofertas', () => {
     imagen: '/uploads/test.png',
     estado: 'ACTIVO',
   });
-  const listOffers = vi.fn().mockResolvedValue([offerDetails]);
+  const listOffers = vi.fn().mockResolvedValue([
+    { ...offerDetails, unidadesReservadas: 2 },
+  ]);
   const getOffer = vi.fn().mockResolvedValue(offerDetails);
   const updateOffer = vi.fn().mockResolvedValue(offerDetails);
   const getDashboardSummary = vi.fn().mockResolvedValue({
@@ -272,7 +274,7 @@ describe('Endpoints HTTP de ofertas', () => {
       .get('/offers')
       .set('Authorization', TEST_AUTHORIZATION)
       .expect(200)
-      .expect([offerDetails]);
+      .expect([{ ...offerDetails, unidadesReservadas: 2 }]);
 
     expect(listOffers).toHaveBeenCalledWith('user-test');
   });

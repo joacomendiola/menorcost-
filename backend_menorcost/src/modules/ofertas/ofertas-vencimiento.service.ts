@@ -22,7 +22,7 @@ export class OffersExpirationService {
 
     const offers = await this.prisma.producto.findMany({
       where: {
-        estado: 'ACTIVO',
+        estado: { in: ['ACTIVO', 'PAUSADO'] },
         fechaVencimiento: {
           lt: expirationDate,
         },
@@ -32,6 +32,8 @@ export class OffersExpirationService {
         comercioId: true,
         titulo: true,
         fechaVencimiento: true,
+        stock: true,
+        estado: true,
         comercio: {
           select: {
             userId: true,
@@ -47,7 +49,7 @@ export class OffersExpirationService {
         const updateResult = await transaction.producto.updateMany({
           where: {
             idProducto: offer.idProducto,
-            estado: 'ACTIVO',
+            estado: offer.estado,
           },
           data: {
             estado: 'VENCIDO_ELIMINADO',
@@ -62,9 +64,10 @@ export class OffersExpirationService {
           data: {
             productoId: offer.idProducto,
             comercioId: offer.comercioId,
-            estadoAnterior: 'ACTIVO',
+            estadoAnterior: offer.estado,
             estadoNuevo: 'VENCIDO_ELIMINADO',
             fechaVencimiento: offer.fechaVencimiento,
+            unidadesSinVender: offer.stock,
           },
         });
 

@@ -16,6 +16,9 @@ describe('PedidosService', () => {
       findUnique: vi.fn(),
       updateMany: vi.fn(),
     },
+    pedidoItem: {
+      findMany: vi.fn(),
+    },
     producto: {
       updateMany: vi.fn(),
     },
@@ -78,12 +81,13 @@ describe('PedidosService', () => {
     vi.clearAllMocks();
     prisma.pedido.findUnique.mockResolvedValue(null);
     prisma.pedido.updateMany.mockResolvedValue({ count: 1 });
+    prisma.pedidoItem.findMany.mockResolvedValue([]);
     prisma.producto.updateMany.mockResolvedValue({ count: 1 });
     prisma.notificacion.create.mockResolvedValue({ id: 1 });
   });
 
   describe('listar', () => {
-    it('excluye los pagos rechazados y ordena por fecha descendente', async () => {
+    it('incluye los pendientes de pago (para reintentar) y ordena por fecha descendente', async () => {
       prisma.pedido.findMany.mockResolvedValue([
         {
           id_pedido: pedidoId,
@@ -104,10 +108,7 @@ describe('PedidosService', () => {
 
       expect(prisma.pedido.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: {
-            usuarioId,
-            estado: { not: 'PENDIENTE_PAGO' },
-          },
+          where: { usuarioId },
           orderBy: { fecha_pedido: 'desc' },
         }),
       );
@@ -117,7 +118,7 @@ describe('PedidosService', () => {
           codigoAlfanumerico: 'HRWWLBWY',
           estado: 'PENDIENTE_DE_RETIRO',
           fechaPedido: '2026-11-17T04:33:49.000Z',
-          total: 5600,
+          total: '5600.00',
           comercio: {
             idComercio: comercioId,
             nombre: 'Mercado del Barrio',
@@ -140,7 +141,6 @@ describe('PedidosService', () => {
         expect.objectContaining({
           where: {
             usuarioId,
-            estado: { not: 'PENDIENTE_PAGO' },
             OR: [
               { codigoAlfanumerico: { in: ['hrwwlbwy', 'HRWWLBWY'] } },
               { codigoQR: { in: ['hrwwlbwy', 'HRWWLBWY'] } },
@@ -153,9 +153,9 @@ describe('PedidosService', () => {
         codigoAlfanumerico: 'HRWWLBWY',
         codigoQR: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
         estado: 'PENDIENTE_DE_RETIRO',
-        total: 5600,
-        subtotal: 5600,
-        tarifaServicio: 600,
+        total: '5600.00',
+        subtotal: '5600.00',
+        tarifaServicio: '600.00',
         localAbierto: true,
         comercio: { idComercio: comercioId, nombre: 'Mercado del Barrio' },
         franjaHorario: { inicio: '09:00', fin: '10:00' },
@@ -165,8 +165,8 @@ describe('PedidosService', () => {
             titulo: 'Yogur entero',
             imagen: '/uploads/yogur.jpg',
             cantidad: 2,
-            precioUnitario: 2800,
-            subtotal: 5600,
+            precioUnitario: '2800.00',
+            subtotal: '5600.00',
           },
         ],
         calificacion: null,
@@ -209,6 +209,27 @@ describe('PedidosService', () => {
           fecha: '2026-11-19T11:00:00.000Z',
         },
       ]);
+    });
+
+    it('devuelve el ticket de un pedido PENDIENTE_PAGO para reintentar', async () => {
+      prisma.pedido.findFirst.mockResolvedValue({
+        ...pedidoBase,
+        estado: 'PENDIENTE_PAGO',
+        pagos: [{ estado: 'RECHAZADO' }],
+      });
+
+      const resultado = await service.obtenerPorCodigo(usuarioId, 'HRWWLBWY');
+
+      expect(resultado).toMatchObject({
+        idPedido: pedidoId,
+        estado: 'PENDIENTE_PAGO',
+        pagoEstado: 'RECHAZADO',
+      });
+      expect(prisma.pedido.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { usuarioId, OR: expect.any(Array) },
+        }),
+      );
     });
 
     it('lanza 404 si el pedido no existe o es de otro usuario', async () => {
@@ -350,6 +371,7 @@ describe('PedidosService', () => {
 
     it('cancela el pedido y restaura el stock reservado', async () => {
       prisma.pedido.findUnique.mockResolvedValue(pedidoPendiente);
+      prisma.pedidoItem.findMany.mockResolvedValue(pedidoPendiente.items);
 
       const resultado = await service.cancelarPendientePago(
         usuarioId,
@@ -362,8 +384,15 @@ describe('PedidosService', () => {
         stockRestaurado: true,
       });
       expect(prisma.pedido.updateMany).toHaveBeenCalledWith({
-        where: { id_pedido: pedidoId, estado: 'PENDIENTE_PAGO' },
-        data: { estado: 'CANCELADO' },
+        where: {
+          id_pedido: pedidoId,
+          estado: 'PENDIENTE_PAGO',
+          stockLiberadoEn: null,
+        },
+        data: expect.objectContaining({
+          estado: 'CANCELADO',
+          motivoCancelacion: 'CANCELADO_POR_COMERCIO',
+        }),
       });
       expect(prisma.producto.updateMany).toHaveBeenCalledWith({
         where: { idProducto: pedidoPendiente.items[0].productoId },
