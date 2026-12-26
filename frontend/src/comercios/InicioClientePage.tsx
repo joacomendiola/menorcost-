@@ -1,4 +1,4 @@
-import { Badge, Button, Loader, Modal, Radio } from "@mantine/core";
+import { Button, Loader } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import {
   lazy,
@@ -13,6 +13,10 @@ import { ApiError, api, direccionesApi, notificacionesApi, type Direccion } from
 import { useAuth } from "../auth/contexto";
 import { resolverImagen } from "./api";
 import { detalleOfertaApi, type CanastaResumen } from "./detalleOfertaApi";
+import {
+  DireccionReferenciaModal,
+  type SeleccionDireccionReferencia,
+} from "./DireccionReferenciaModal";
 import type { OfertaMapa } from "./mapaCatalogo";
 import { EncabezadoCliente, type CategoriaHeader } from "./EncabezadoCliente";
 import "./inicio-cliente.css";
@@ -86,12 +90,9 @@ function distanciaTexto(distanciaKm: number | null): string | null {
   return `${distanciaKm.toFixed(1)} km`;
 }
 
-type DireccionSeleccion = string;
-
 export function InicioClientePage() {
   const { token } = useAuth();
   const navigate = useNavigate();
-  const [direcciones, setDirecciones] = useState<Direccion[]>([]);
   const [direccion, setDireccion] = useState<Direccion | null>(null);
   const [productos, setProductos] = useState<ProductoInicio[]>([]);
   const [categorias, setCategorias] = useState<CategoriaHeader[]>([]);
@@ -101,9 +102,7 @@ export function InicioClientePage() {
   const [error, setError] = useState("");
   const [intento, setIntento] = useState(0);
   const [modalDirecciones, setModalDirecciones] = useState(false);
-  const [seleccionDireccion, setSeleccionDireccion] = useState<DireccionSeleccion>("");
   const [ubicacionActual, setUbicacionActual] = useState<{ latitud: number; longitud: number } | null>(null);
-  const [cargandoUbicacion, setCargandoUbicacion] = useState(false);
   const [canastasCount, setCanastasCount] = useState(0);
   const [notificacionesCount, setNotificacionesCount] = useState(0);
   const [agregandoId, setAgregandoId] = useState<string | null>(null);
@@ -136,7 +135,6 @@ export function InicioClientePage() {
         const dirs = await direccionesApi.listar(token);
         const predeterminada = dirs.find((item) => item.esPredeterminada) ?? null;
         if (!activo) return;
-        setDirecciones(dirs);
         setDireccion((actual) => {
           if (actual) return actual;
           if (ubicacionActual) return null;
@@ -237,54 +235,25 @@ export function InicioClientePage() {
   }
 
   function abrirModalDirecciones() {
-    if (ubicacionActual) {
-      setSeleccionDireccion("__actual__");
-    } else {
-      setSeleccionDireccion(direccion?.id ?? direcciones.find((d) => d.esPredeterminada)?.id ?? "");
-    }
     setModalDirecciones(true);
   }
 
-  function pedirUbicacionActual() {
-    if (!navigator.geolocation) {
-      notifications.show({ color: "red", message: "Tu navegador no soporta geolocalización." });
-      return;
-    }
-    setCargandoUbicacion(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setUbicacionActual({ latitud: pos.coords.latitude, longitud: pos.coords.longitude });
-        setSeleccionDireccion("__actual__");
-        setCargandoUbicacion(false);
-      },
-      () => {
-        notifications.show({ color: "red", message: "No pudimos obtener tu ubicación actual." });
-        setCargandoUbicacion(false);
-      },
-      { enableHighAccuracy: true, timeout: 10000 },
-    );
-  }
-
-  async function confirmarDireccion() {
-    if (seleccionDireccion === "__actual__") {
-      if (!ubicacionActual) {
-        notifications.show({ color: "red", message: "Primero obtené tu ubicación actual." });
-        return;
-      }
+  async function cambiarDireccion(seleccion: SeleccionDireccionReferencia) {
+    if (seleccion.ubicacionActual) {
       setDireccion(null);
-      setModalDirecciones(false);
-      await cargarCatalogo(ubicacionActual);
+      setUbicacionActual(seleccion.ubicacionActual);
+      await cargarCatalogo(seleccion.ubicacionActual);
       return;
     }
-    const elegida = direcciones.find((d) => d.id === seleccionDireccion);
-    if (!elegida) {
-      notifications.show({ color: "red", message: "Seleccioná una dirección." });
-      return;
-    }
+    if (!seleccion.direccion) return;
+
+    const elegida = seleccion.direccion;
     setUbicacionActual(null);
     setDireccion(elegida);
-    setModalDirecciones(false);
-    await cargarCatalogo({ latitud: Number(elegida.latitud), longitud: Number(elegida.longitud) });
+    await cargarCatalogo({
+      latitud: Number(elegida.latitud),
+      longitud: Number(elegida.longitud),
+    });
   }
 
   async function agregarCanasta(producto: ProductoInicio) {
@@ -502,67 +471,13 @@ export function InicioClientePage() {
         </section>
       </main>
 
-      <Modal
+      <DireccionReferenciaModal
         opened={modalDirecciones}
         onClose={() => setModalDirecciones(false)}
-        title={<span className="inicio-cliente__modal-title">Elegí tu dirección de referencia</span>}
-        centered
-        size="lg"
-        radius="md"
-      >
-        <p className="inicio-cliente__modal-sub">
-          Se usa para ordenar las ofertas por cercanía. Recordá que todos los pedidos se retiran presencialmente en el mostrador del local (no hay envíos a domicilio).
-        </p>
-
-        <Radio.Group value={seleccionDireccion} onChange={setSeleccionDireccion} name="direccion-referencia">
-          <div className="inicio-cliente__address-options">
-            <label className={`inicio-cliente__address-option ${seleccionDireccion === "__actual__" ? "is-selected" : ""}`}>
-              <Radio value="__actual__" aria-label="Usar mi ubicación actual" />
-              <div className="inicio-cliente__address-option-body">
-                <div className="inicio-cliente__address-option-top">
-                  <strong>Usar mi ubicación actual</strong>
-                  <Badge color="teal" variant="light" size="sm">Recomendado</Badge>
-                </div>
-                <p className="inicio-cliente__address-option-sub">
-                  {ubicacionActual
-                    ? "Ubicación detectada y lista para usar."
-                    : "Te pediremos permiso para detectar tu ubicación."}
-                </p>
-                {seleccionDireccion === "__actual__" && !ubicacionActual && (
-                  <Button size="xs" variant="light" mt={8} loading={cargandoUbicacion} onClick={(e) => { e.preventDefault(); pedirUbicacionActual(); }}>
-                    Detectar ubicación
-                  </Button>
-                )}
-              </div>
-            </label>
-
-            {direcciones.map((dir) => (
-              <label className={`inicio-cliente__address-option ${seleccionDireccion === dir.id ? "is-selected" : ""}`} key={dir.id}>
-                <Radio value={dir.id} aria-label={`${dir.calle} ${dir.numero}`} />
-                <div className="inicio-cliente__address-option-body">
-                  <div className="inicio-cliente__address-option-top">
-                    <strong>{dir.calle} {dir.numero}{dir.piso ? `, ${dir.piso}` : ""}</strong>
-                    <div className="inicio-cliente__address-option-badges">
-                      {dir.esPredeterminada && <Badge color="teal" variant="light" size="sm">Predeterminada</Badge>}
-                      <button type="button" className="inicio-cliente__address-edit" onClick={(e) => { e.preventDefault(); e.stopPropagation(); navigate("/perfil"); }}>
-                        Editar <span aria-hidden="true">✎</span>
-                      </button>
-                    </div>
-                  </div>
-                  <p className="inicio-cliente__address-option-sub">{dir.localidad}{dir.etiqueta ? ` · ${dir.etiqueta}` : ""}</p>
-                </div>
-              </label>
-            ))}
-          </div>
-        </Radio.Group>
-
-        <div className="inicio-cliente__modal-footer">
-          <Button onClick={() => void confirmarDireccion()} className="inicio-cliente__modal-confirm">Confirmar</Button>
-          <button type="button" className="inicio-cliente__modal-add" onClick={() => { setModalDirecciones(false); navigate("/perfil"); }}>
-            + Agregar nueva dirección
-          </button>
-        </div>
-      </Modal>
+        direccionInicial={direccion}
+        ubicacionInicial={ubicacionActual}
+        onConfirmar={cambiarDireccion}
+      />
     </>
   );
 }

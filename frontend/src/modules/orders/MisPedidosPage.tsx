@@ -152,7 +152,7 @@ export function MisPedidosPage() {
   if (!cargandoSesion && !token) {
     return (
       <>
-        <EncabezadoCliente compacto direccionLabel="Mi dirección" seccionActiva="reservas" />
+        <EncabezadoCliente compacto direccionLabel="Mi dirección" seccionActiva="reservas" selectorDireccion />
         <main className="mr-page"><div className="mr-wrap"><div className="mr-empty"><h2>Iniciá sesión</h2><p className="muted">Necesitás una sesión activa para ver tus pedidos.</p></div></div></main>
       </>
     );
@@ -160,7 +160,7 @@ export function MisPedidosPage() {
 
   return (
     <>
-      <EncabezadoCliente compacto direccionLabel="Mi dirección" seccionActiva="reservas" />
+      <EncabezadoCliente compacto direccionLabel="Mi dirección" seccionActiva="reservas" selectorDireccion />
       <main className="mr-page">
         <div className="mr-wrap">
           <button type="button" className="mr-back" onClick={() => navigate('/inicio')}>← Volver al inicio</button>

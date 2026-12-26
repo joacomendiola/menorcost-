@@ -149,6 +149,25 @@
   color: #fff;
 }
 
+.inicio-cliente__notifications {
+  padding: 8px 6px;
+  text-align: center;
+  color: #0f172a;
+}
+
+.inicio-cliente__notifications strong {
+  display: block;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 14px;
+}
+
+.inicio-cliente__notifications p {
+  margin: 16px 0 10px;
+  color: #64748b;
+  font-size: 13px;
+}
+
 .inicio-cliente__user {
   display: inline-flex;
   align-items: center;

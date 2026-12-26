@@ -1,9 +1,13 @@
-import { Avatar, Button, Menu, TextInput } from '@mantine/core';
+import { Avatar, Button, Menu, Popover, TextInput } from '@mantine/core';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { pedidosApi } from '../api';
 import { useAuth } from '../auth/contexto';
 import { Logo } from '../components/Logo';
+import {
+  DireccionReferenciaModal,
+  type SeleccionDireccionReferencia,
+} from './DireccionReferenciaModal';
 
 export interface CategoriaHeader {
   id: string;
@@ -18,6 +22,7 @@ interface EncabezadoClienteProps {
   onCambioBusqueda?: (valor: string) => void;
   onBuscar?: (event: FormEvent<HTMLFormElement>) => void;
   onAbrirDirecciones?: () => void;
+  selectorDireccion?: boolean;
   reservasCount?: number;
   canastasCount?: number;
   notificacionesCount?: number;
@@ -65,6 +70,7 @@ export function EncabezadoCliente({
   onCambioBusqueda,
   onBuscar,
   onAbrirDirecciones,
+  selectorDireccion = false,
   reservasCount,
   canastasCount = 0,
   notificacionesCount = 0,
@@ -76,26 +82,37 @@ export function EncabezadoCliente({
 }: EncabezadoClienteProps) {
   const { usuario, token, cerrarSesion } = useAuth();
   const navigate = useNavigate();
-  const [reservasPendientes, setReservasPendientes] = useState<number>(reservasCount ?? 0);
+  const [reservasCargadas, setReservasCargadas] = useState(0);
+  const reservasPendientes = reservasCount ?? reservasCargadas;
+  const [modalDirecciones, setModalDirecciones] = useState(false);
+  const [direccionLocal, setDireccionLocal] = useState<string | null>(null);
+  const [notificacionesAbiertas, setNotificacionesAbiertas] = useState(false);
 
   useEffect(() => {
-    if (typeof reservasCount === 'number') {
-      setReservasPendientes(reservasCount);
-      return;
-    }
-    if (!token || usuario?.rol !== 'CLIENTE') return;
+    if (typeof reservasCount === 'number' || !token || usuario?.rol !== 'CLIENTE') return;
     let activo = true;
     void pedidosApi
       .listar(token)
       .then((pedidos) => {
         if (!activo) return;
-        setReservasPendientes(pedidos.filter((p) => p.estado === 'PENDIENTE_DE_RETIRO').length);
+        setReservasCargadas(pedidos.filter((p) => p.estado === 'PENDIENTE_DE_RETIRO').length);
       })
       .catch(() => undefined);
     return () => {
       activo = false;
     };
   }, [token, usuario?.rol, reservasCount]);
+
+  function actualizarDireccion(seleccion: SeleccionDireccionReferencia) {
+    if (seleccion.ubicacionActual) {
+      setDireccionLocal('Mi ubicación actual');
+      return;
+    }
+    if (seleccion.direccion) {
+      const { calle, numero, localidad } = seleccion.direccion;
+      setDireccionLocal(`${calle} ${numero}, ${localidad}`);
+    }
+  }
 
   return (
     <header className="inicio-cliente-header">
@@ -107,7 +124,11 @@ export function EncabezadoCliente({
         <button
           type="button"
           className="inicio-cliente__direccion"
-          onClick={() => (onAbrirDirecciones ? onAbrirDirecciones() : navigate('/perfil'))}
+          onClick={() => {
+            if (onAbrirDirecciones) onAbrirDirecciones();
+            else if (selectorDireccion) setModalDirecciones(true);
+            else navigate('/perfil');
+          }}
           aria-label="Cambiar dirección de referencia"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -116,7 +137,7 @@ export function EncabezadoCliente({
           </svg>
           <span className="inicio-cliente__direccion-text">
             <span className="inicio-cliente__direccion-label">Mi dirección:</span>
-            <strong>{direccionLabel}</strong>
+            <strong>{direccionLocal ?? direccionLabel}</strong>
           </span>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="inicio-cliente__direccion-caret">
             <path d="m6 9 6 6 6-6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
@@ -142,12 +163,45 @@ export function EncabezadoCliente({
             <span className="inicio-cliente__action-text">Mis Canastas</span>
           </Link>
 
-          <button type="button" className="inicio-cliente__action-link inicio-cliente__action-link--icon" aria-label={notificacionesCount > 0 ? `Notificaciones, ${notificacionesCount} sin leer` : 'Notificaciones'}>
-            <span className="inicio-cliente__action-icon" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5m6 0a3 3 0 1 1-6 0" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>
-              {notificacionesCount > 0 && <span className="inicio-cliente__badge inicio-cliente__badge--red">{notificacionesCount}</span>}
-            </span>
-          </button>
+          <Popover
+            opened={notificacionesAbiertas}
+            onChange={setNotificacionesAbiertas}
+            position="bottom-end"
+            width={260}
+            shadow="md"
+            withArrow
+          >
+            <Popover.Target>
+              <button
+                type="button"
+                className="inicio-cliente__action-link inicio-cliente__action-link--icon"
+                aria-label={notificacionesCount > 0 ? `Notificaciones, ${notificacionesCount} sin leer` : 'Notificaciones'}
+                aria-expanded={notificacionesAbiertas}
+                onClick={() => setNotificacionesAbiertas((actual) => !actual)}
+              >
+                <span className="inicio-cliente__action-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5m6 0a3 3 0 1 1-6 0" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                  {notificacionesCount > 0 && <span className="inicio-cliente__badge inicio-cliente__badge--red">{notificacionesCount}</span>}
+                </span>
+              </button>
+            </Popover.Target>
+            <Popover.Dropdown>
+              <section
+                className="inicio-cliente__notifications"
+                aria-label="Bandeja de notificaciones"
+              >
+                <strong>Notificaciones</strong>
+                {notificacionesCount === 0 ? (
+                  <p>Bandeja vacía</p>
+                ) : (
+                  <p>
+                    Tenés {notificacionesCount}{' '}
+                    {notificacionesCount === 1 ? 'notificación sin leer' : 'notificaciones sin leer'}.
+                  </p>
+                )}
+              </section>
+            </Popover.Dropdown>
+          </Popover>
 
           <Menu position="bottom-end" width={200} shadow="md">
             <Menu.Target>
@@ -221,6 +275,14 @@ export function EncabezadoCliente({
           </div>
         </div>
       </div>
+      )}
+
+      {selectorDireccion && (
+        <DireccionReferenciaModal
+          opened={modalDirecciones}
+          onClose={() => setModalDirecciones(false)}
+          onConfirmar={actualizarDireccion}
+        />
       )}
     </header>
   );
