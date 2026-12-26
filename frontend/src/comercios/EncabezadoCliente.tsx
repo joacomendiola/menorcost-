@@ -1,13 +1,14 @@
 import { Avatar, Button, Menu, Popover, TextInput } from '@mantine/core';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { pedidosApi } from '../api';
+import { direccionesApi, pedidosApi } from '../api';
 import { useAuth } from '../auth/contexto';
 import { Logo } from '../components/Logo';
 import {
   DireccionReferenciaModal,
   type SeleccionDireccionReferencia,
 } from './DireccionReferenciaModal';
+import { textoDireccionReferencia } from './direccionReferencia';
 
 export interface CategoriaHeader {
   id: string;
@@ -103,14 +104,33 @@ export function EncabezadoCliente({
     };
   }, [token, usuario?.rol, reservasCount]);
 
+  useEffect(() => {
+    if (!selectorDireccion || !token || usuario?.rol !== 'CLIENTE') return;
+    let activo = true;
+
+    void direccionesApi
+      .listar(token)
+      .then((direcciones) => {
+        if (!activo) return;
+        const elegida =
+          direcciones.find((direccion) => direccion.esPredeterminada) ??
+          direcciones[0];
+        if (elegida) setDireccionLocal(textoDireccionReferencia(elegida));
+      })
+      .catch(() => undefined);
+
+    return () => {
+      activo = false;
+    };
+  }, [selectorDireccion, token, usuario?.rol]);
+
   function actualizarDireccion(seleccion: SeleccionDireccionReferencia) {
     if (seleccion.ubicacionActual) {
       setDireccionLocal('Mi ubicación actual');
       return;
     }
     if (seleccion.direccion) {
-      const { calle, numero, localidad } = seleccion.direccion;
-      setDireccionLocal(`${calle} ${numero}, ${localidad}`);
+      setDireccionLocal(textoDireccionReferencia(seleccion.direccion));
     }
   }
 

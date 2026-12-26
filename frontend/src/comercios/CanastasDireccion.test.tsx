@@ -99,6 +99,11 @@ describe('Dirección de referencia en canastas', () => {
   ])('reutiliza el selector del inicio en $nombre', async ({ entrada, contenido }) => {
     renderizar(entrada);
     expect(await screen.findByText(contenido)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Cambiar dirección de referencia' }),
+      ).toHaveTextContent('Casa'),
+    );
 
     fireEvent.click(
       screen.getByRole('button', { name: 'Cambiar dirección de referencia' }),
@@ -121,6 +126,6 @@ describe('Dirección de referencia en canastas', () => {
     );
     expect(
       screen.getByRole('button', { name: 'Cambiar dirección de referencia' }),
-    ).toHaveTextContent('San Martín 1200, Ushuaia');
+    ).toHaveTextContent('Casa');
   });
 });

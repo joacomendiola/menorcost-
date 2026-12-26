@@ -40,7 +40,11 @@ vi.mock('./redireccion', () => ({
 }));
 
 vi.mock('../../auth/contexto', () => ({
-  useAuth: () => ({ token: 'token', cargando: false }),
+  useAuth: () => ({
+    token: 'token',
+    cargando: false,
+    usuario: { nombre: 'Cliente', rol: 'CLIENTE' },
+  }),
 }));
 
 const pedidos: PedidoResumen[] = [
@@ -205,6 +209,11 @@ describe('MisPedidosPage', () => {
     ]);
     renderizar();
     await screen.findByText('#HRWWLBWY');
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Cambiar dirección de referencia' }),
+      ).toHaveTextContent('Casa'),
+    );
 
     fireEvent.click(
       screen.getByRole('button', { name: 'Cambiar dirección de referencia' }),
@@ -227,7 +236,7 @@ describe('MisPedidosPage', () => {
     );
     expect(
       screen.getByRole('button', { name: 'Cambiar dirección de referencia' }),
-    ).toHaveTextContent('San Martín 1200, Ushuaia');
+    ).toHaveTextContent('Casa');
   });
 
   it('muestra los avisos de pedidos y permite descartarlos', async () => {

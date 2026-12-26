@@ -102,7 +102,7 @@ describe("InicioClientePage", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Cambiar dirección de referencia" }),
-    ).toHaveTextContent("San Martín 1200, Ushuaia");
+    ).toHaveTextContent("Casa");
     expect(
       screen.getByRole("heading", { name: "Comercios cercanos con ofertas" }),
     ).toBeInTheDocument();

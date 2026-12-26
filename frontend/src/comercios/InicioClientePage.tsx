@@ -17,6 +17,7 @@ import {
   DireccionReferenciaModal,
   type SeleccionDireccionReferencia,
 } from "./DireccionReferenciaModal";
+import { textoDireccionReferencia } from "./direccionReferencia";
 import type { OfertaMapa } from "./mapaCatalogo";
 import { EncabezadoCliente, type CategoriaHeader } from "./EncabezadoCliente";
 import "./inicio-cliente.css";
@@ -277,7 +278,7 @@ export function InicioClientePage() {
   const direccionLabel = ubicacionActual
     ? "Mi ubicación actual"
     : direccion
-      ? `${direccion.calle} ${direccion.numero}, ${direccion.localidad}`
+      ? textoDireccionReferencia(direccion)
       : "Agregá una dirección";
   const coordsActivas = ubicacionActual ?? (direccion ? { latitud: Number(direccion.latitud), longitud: Number(direccion.longitud) } : null);
 
