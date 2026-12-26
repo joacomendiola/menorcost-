@@ -13,6 +13,7 @@ import {
 } from '@mantine/core';
 import { ApiError, api } from '../api';
 import { useAuth } from '../auth/contexto';
+import { MerchantHeader } from '../components/layout/MerchantHeader';
 import { NewOfferForm } from './NewOfertaForm';
 
 type Option = {
@@ -100,7 +101,9 @@ export function NuevaOfertaPage() {
   const comercio = comercios[0];
 
   return (
-    <Container component="main" size={820} px="md" py={{ base: 28, md: 48 }}>
+    <>
+      <MerchantHeader />
+      <Container component="main" size={820} px="md" py={{ base: 28, md: 48 }}>
       <Stack gap="lg">
         <Button
           component={Link}
@@ -195,7 +198,8 @@ export function NuevaOfertaPage() {
               categorias={categorias}
             />
           )}
-      </Stack>
-    </Container>
+        </Stack>
+      </Container>
+    </>
   );
 }
