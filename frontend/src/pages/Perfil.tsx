@@ -21,9 +21,12 @@ import {
   type Direccion,
   type DireccionPayload,
   type Perfil as PerfilData,
+  type Rol,
 } from '../api';
 import { useAuth } from '../auth/contexto';
+import { rutaInicio } from '../auth/rutaInicio';
 import { BuscadorDireccion } from '../components/BuscadorDireccion';
+import { MerchantHeader } from '../components/layout/MerchantHeader';
 import { MapaUbicacion } from '../components/MapaUbicacion';
 import { EncabezadoCliente } from '../comercios/EncabezadoCliente';
 import './perfil.css';
@@ -79,9 +82,23 @@ function inicialesPerfil(nombre: string, apellido: string): string {
   return `${nombre.trim().charAt(0)}${apellido.trim().charAt(0)}`.toUpperCase();
 }
 
+function EncabezadoPerfil({
+  rol,
+  direccionLabel,
+}: {
+  rol?: Rol;
+  direccionLabel: string;
+}) {
+  if (rol === 'COMERCIANTE') return <MerchantHeader />;
+  if (rol === 'CLIENTE') {
+    return <EncabezadoCliente compacto direccionLabel={direccionLabel} />;
+  }
+  return null;
+}
+
 export function Perfil() {
   const navigate = useNavigate();
-  const { token, cerrarSesion, actualizarUsuario } = useAuth();
+  const { token, usuario, cerrarSesion, actualizarUsuario } = useAuth();
 
   const [perfil, setPerfil] = useState<PerfilData | null>(null);
   const [cargando, setCargando] = useState(true);
@@ -468,7 +485,7 @@ export function Perfil() {
   if (cargando) {
     return (
       <div className="perfil-page">
-        <EncabezadoCliente compacto direccionLabel="Mi dirección" />
+        <EncabezadoPerfil rol={usuario?.rol} direccionLabel="Mi dirección" />
         <main className="perfil-container perfil-state">
           <Loader color="brand" />
         </main>
@@ -479,7 +496,7 @@ export function Perfil() {
   if (!perfil) {
     return (
       <div className="perfil-page">
-        <EncabezadoCliente compacto direccionLabel="Mi dirección" />
+        <EncabezadoPerfil rol={usuario?.rol} direccionLabel="Mi dirección" />
         <main className="perfil-container perfil-state">
           <div className="perfil-card perfil-load-error">
             <p role="alert">{errorCarga || 'No pudimos cargar tu perfil.'}</p>
@@ -522,15 +539,15 @@ export function Perfil() {
 
   return (
     <div className="perfil-page">
-      <EncabezadoCliente
-        compacto
+      <EncabezadoPerfil
+        rol={perfil.rol}
         direccionLabel={direccionPredeterminada?.etiqueta ?? 'Agregar dirección'}
       />
       <main className="perfil-container">
         <button
           type="button"
           className="perfil-back"
-          onClick={() => navigate('/inicio')}
+          onClick={() => navigate(rutaInicio(perfil.rol, perfil.estado))}
         >
           ← Volver al inicio
         </button>
