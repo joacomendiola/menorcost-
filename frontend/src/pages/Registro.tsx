@@ -11,8 +11,7 @@ import type { ChangeEvent, FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ApiError, authApi } from '../api';
 import type { DireccionPayload } from '../api';
-import { Logo } from '../components/Logo';
-import { PageShell } from '../components/PageShell';
+import { AccesoShell } from '../components/AccesoShell';
 
 type TipoCuenta = 'cliente' | 'comerciante';
 
@@ -205,16 +204,11 @@ export function Registro() {
   }
 
   return (
-    <PageShell>
-      <div className="card">
-        <div style={{ display: 'flex', justifyContent: 'center' }}>
-          <Logo size={30} />
-        </div>
-
-        <h2 style={{ margin: '16px 0 4px' }}>Creá tu cuenta</h2>
-        <p className="muted" style={{ marginBottom: 20 }}>
-          Sumate para comprar y vender alimentos próximos a vencer.
-        </p>
+    <AccesoShell amplio>
+      <h1 className="acceso-title">Registrate gratis</h1>
+      <p className="acceso-subtitle">
+        Sumate para comprar y vender alimentos próximos a vencer.
+      </p>
 
         <div className="type-selector" style={{ marginBottom: 18 }}>
           <button
@@ -241,12 +235,13 @@ export function Registro() {
           </div>
         )}
 
-        <form onSubmit={onSubmit} style={{ textAlign: 'left' }}>
+      <form onSubmit={onSubmit} className="acceso-form">
           <Stack gap={14}>
             <Button
               variant="default"
               fullWidth
               disabled
+              className="acceso-google"
               title="Disponible próximamente"
             >
               <span style={{ fontWeight: 800, marginRight: 8 }}>G</span>
@@ -390,23 +385,22 @@ export function Registro() {
             />
 
             {error && (
-              <p style={{ color: 'var(--bad)', fontSize: 12 }} role="alert">
+              <p className="acceso-error" role="alert">
                 {error}
               </p>
             )}
 
-            <Button type="submit" fullWidth loading={enviando} disabled={!acepta}>
+            <Button type="submit" fullWidth loading={enviando} disabled={!acepta} className="acceso-submit">
               {tipo === 'comerciante'
                 ? 'Crear cuenta y continuar'
                 : 'Crear cuenta'}
             </Button>
           </Stack>
-        </form>
+      </form>
 
-        <p className="help" style={{ marginTop: 18 }}>
-          ¿Ya tenés cuenta? <Link to="/login">Ingresar</Link>
-        </p>
-      </div>
-    </PageShell>
+      <p className="acceso-footer">
+        ¿Ya tenés cuenta? <Link to="/login">Ingresar</Link>
+      </p>
+    </AccesoShell>
   );
 }
