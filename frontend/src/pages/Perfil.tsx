@@ -585,9 +585,11 @@ export function Perfil() {
               <a className="is-active" href="#datos-personales">Datos personales</a>
               {esCliente && <a href="#direcciones">Mis direcciones de referencia</a>}
               <a href="#seguridad">Seguridad y contraseña</a>
-              <a href="/mis-pedidos" onClick={(event) => { event.preventDefault(); navigate('/mis-pedidos'); }}>
-                Historial de pedidos
-              </a>
+              {esCliente && (
+                <a href="/mis-pedidos" onClick={(event) => { event.preventDefault(); navigate('/mis-pedidos'); }}>
+                  Historial de pedidos
+                </a>
+              )}
             </nav>
 
             <Button

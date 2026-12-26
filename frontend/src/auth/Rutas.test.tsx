@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { EstadoUsuario } from '../api';
-import { RutaComerciante } from './Rutas';
+import { RutaCliente, RutaComerciante } from './Rutas';
 
 const useAuthMock = vi.fn();
 vi.mock('./contexto', () => ({
@@ -91,4 +91,45 @@ describe('RutaComerciante', () => {
 
     expect(screen.getByText('PERFIL')).toBeInTheDocument();
   });
+});
+
+describe('RutaCliente', () => {
+  beforeEach(() => {
+    useAuthMock.mockReset();
+  });
+
+  function renderizarCliente(entrada: string) {
+    return render(
+      <MantineProvider>
+        <MemoryRouter initialEntries={[entrada]}>
+          <Routes>
+            <Route element={<RutaCliente />}>
+              <Route path="/inicio" element={<div>INICIO</div>} />
+              <Route path="/mis-pedidos" element={<div>RESERVAS</div>} />
+            </Route>
+            <Route path="/panel" element={<div>PANEL</div>} />
+          </Routes>
+        </MemoryRouter>
+      </MantineProvider>,
+    );
+  }
+
+  it('permite que un cliente acceda a sus reservas', () => {
+    useAuthMock.mockReturnValue(sesion('CLIENTE', 'HABILITADO'));
+
+    renderizarCliente('/mis-pedidos');
+
+    expect(screen.getByText('RESERVAS')).toBeInTheDocument();
+  });
+
+  it.each(['/inicio', '/mis-pedidos'])(
+    'devuelve al comerciante a su panel cuando entra a %s',
+    (entrada) => {
+      useAuthMock.mockReturnValue(sesion('COMERCIANTE', 'HABILITADO'));
+
+      renderizarCliente(entrada);
+
+      expect(screen.getByText('PANEL')).toBeInTheDocument();
+    },
+  );
 });

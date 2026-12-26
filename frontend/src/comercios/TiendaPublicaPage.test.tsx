@@ -92,4 +92,24 @@ describe('TiendaPublicaPage', () => {
     );
     expect(screen.getByTestId('mapa-comercio')).toBeInTheDocument();
   });
+
+  it('vuelve a la entrada de la aplicación si la tienda no se puede cargar', async () => {
+    mocks.tienda.mockRejectedValue(new Error('Error de conexión'));
+    render(
+      <MantineProvider>
+        <MemoryRouter initialEntries={['/comercios/local-1']}>
+          <Routes>
+            <Route path="/comercios/:id" element={<TiendaPublicaPage />} />
+            <Route path="/" element={<div>ENTRADA APLICACIÓN</div>} />
+          </Routes>
+        </MemoryRouter>
+      </MantineProvider>,
+    );
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Volver al inicio' }),
+    );
+
+    expect(await screen.findByText('ENTRADA APLICACIÓN')).toBeInTheDocument();
+  });
 });

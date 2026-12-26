@@ -1,6 +1,6 @@
 import { MantineProvider } from '@mantine/core';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Perfil } from './Perfil';
 
@@ -12,6 +12,14 @@ const mocks = vi.hoisted(() => ({
   cerrarSesion: vi.fn(),
   actualizarUsuario: vi.fn(),
   notificar: vi.fn(),
+  usuario: {
+    id: 'u1',
+    nombre: 'Ana',
+    apellido: 'Paz',
+    email: 'ana@test.com',
+    rol: 'CLIENTE',
+    estado: 'HABILITADO',
+  },
 }));
 
 vi.mock('../api', () => ({
@@ -29,6 +37,7 @@ vi.mock('../api', () => ({
 vi.mock('../auth/contexto', () => ({
   useAuth: () => ({
     token: 'token',
+    usuario: mocks.usuario,
     cerrarSesion: mocks.cerrarSesion,
     actualizarUsuario: mocks.actualizarUsuario,
   }),
@@ -46,11 +55,34 @@ vi.mock('../components/MapaUbicacion', () => ({
   MapaUbicacion: () => null,
 }));
 
+vi.mock('../components/layout/MerchantHeader', () => ({
+  MerchantHeader: () => <div>ENCABEZADO COMERCIANTE</div>,
+}));
+
+const perfilCliente = {
+  id: 'u1',
+  dni: '12345678',
+  nombre: 'Ana',
+  apellido: 'Paz',
+  email: 'ana@test.com',
+  telefono: '2900111222',
+  fechaNacimiento: '1990-01-01',
+  rol: 'CLIENTE',
+  estado: 'HABILITADO',
+  createdAt: '2026-01-01T00:00:00.000Z',
+  direcciones: [],
+};
+
 function renderizar() {
   return render(
     <MantineProvider>
-      <MemoryRouter>
-        <Perfil />
+      <MemoryRouter initialEntries={['/perfil']}>
+        <Routes>
+          <Route path="/perfil" element={<Perfil />} />
+          <Route path="/inicio" element={<div>INICIO CLIENTE</div>} />
+          <Route path="/panel" element={<div>PANEL COMERCIANTE</div>} />
+          <Route path="/login" element={<div>LOGIN</div>} />
+        </Routes>
       </MemoryRouter>
     </MantineProvider>,
   );
@@ -59,20 +91,10 @@ function renderizar() {
 describe('Perfil · cambio de contraseña', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.usuario.rol = 'CLIENTE';
+    mocks.usuario.estado = 'HABILITADO';
     mocks.listarPedidos.mockResolvedValue([]);
-    mocks.perfil.mockResolvedValue({
-      id: 'u1',
-      dni: '12345678',
-      nombre: 'Ana',
-      apellido: 'Paz',
-      email: 'ana@test.com',
-      telefono: '2900111222',
-      fechaNacimiento: '1990-01-01',
-      rol: 'CLIENTE',
-      estado: 'HABILITADO',
-      createdAt: '2026-01-01T00:00:00.000Z',
-      direcciones: [],
-    });
+    mocks.perfil.mockResolvedValue(perfilCliente);
     mocks.cambiarPassword.mockResolvedValue({
       message: 'Contraseña actualizada correctamente.',
     });
@@ -134,5 +156,34 @@ describe('Perfil · cambio de contraseña', () => {
       await screen.findByText('Las contraseñas nuevas no coinciden'),
     ).toBeInTheDocument();
     expect(mocks.cambiarPassword).not.toHaveBeenCalled();
+  });
+
+  it('mantiene la navegación de cliente y vuelve a su inicio', async () => {
+    renderizar();
+
+    await screen.findByRole('heading', { name: /Mi Perfil y Configuración/ });
+    expect(screen.getByText('Mis Reservas')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '← Volver al inicio' }));
+
+    expect(await screen.findByText('INICIO CLIENTE')).toBeInTheDocument();
+  });
+
+  it('usa el encabezado de comerciante y vuelve al panel sin opciones de cliente', async () => {
+    mocks.usuario.rol = 'COMERCIANTE';
+    mocks.perfil.mockResolvedValue({
+      ...perfilCliente,
+      rol: 'COMERCIANTE',
+    });
+    renderizar();
+
+    await screen.findByRole('heading', { name: /Mi Perfil y Configuración/ });
+    expect(screen.getByText('ENCABEZADO COMERCIANTE')).toBeInTheDocument();
+    expect(screen.queryByText('Mis Reservas')).not.toBeInTheDocument();
+    expect(screen.queryByText('Historial de pedidos')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '← Volver al inicio' }));
+
+    expect(await screen.findByText('PANEL COMERCIANTE')).toBeInTheDocument();
   });
 });
