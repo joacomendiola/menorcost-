@@ -31,6 +31,10 @@ vi.mock('./modules/orders/MisPedidosPage', () => ({
   MisPedidosPage: () => <h1>Mis pedidos</h1>,
 }));
 
+vi.mock('./ofertas/NewOfertaPage', () => ({
+  NuevaOfertaPage: () => <h1>Nueva oferta</h1>,
+}));
+
 function renderizar(entrada: string) {
   return render(
     <MantineProvider>
@@ -60,5 +64,16 @@ describe('Rutas de cliente', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Mis pedidos' }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('Rutas de comerciante', () => {
+  it('/ofertas/nueva no duplica el TopBar general', () => {
+    renderizar('/ofertas/nueva');
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Nueva oferta' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('TOPBAR')).not.toBeInTheDocument();
   });
 });

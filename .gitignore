@@ -11,6 +11,7 @@ opencode.jsonc
 /skills-lock.json
 graphify-out/
 .postman/
+/postman/.postman/
 postman/
 
 # Artefactos generales

@@ -102,7 +102,7 @@ describe("InicioClientePage", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Cambiar dirección de referencia" }),
-    ).toHaveTextContent("San Martín 1200, Ushuaia");
+    ).toHaveTextContent("Casa");
     expect(
       screen.getByRole("heading", { name: "Comercios cercanos con ofertas" }),
     ).toBeInTheDocument();
@@ -144,5 +144,45 @@ describe("InicioClientePage", () => {
     expect(mocks.api).not.toHaveBeenCalledWith(
       expect.stringMatching(/^\/catalogo\?/),
     );
+  });
+
+  it("muestra el selector de dirección compartido y confirma la referencia", async () => {
+    renderizar();
+    await screen.findByTestId("mapa-inicio-cliente");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Cambiar dirección de referencia" }),
+    );
+
+    expect(
+      await screen.findByText("Elegí tu dirección de referencia"),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole("radio", { name: "San Martín 1200" }),
+    ).toBeChecked();
+
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
+
+    await waitFor(() =>
+      expect(
+        screen.queryByText("Elegí tu dirección de referencia"),
+      ).not.toBeInTheDocument(),
+    );
+    expect(
+      mocks.api.mock.calls.filter(([ruta]) =>
+        String(ruta).startsWith("/catalogo?"),
+      ),
+    ).toHaveLength(2);
+  });
+
+  it("despliega la bandeja vacía al abrir notificaciones", async () => {
+    renderizar();
+    await screen.findByTestId("mapa-inicio-cliente");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Notificaciones", exact: true }),
+    );
+
+    expect(await screen.findByText("Bandeja vacía")).toBeInTheDocument();
   });
 });

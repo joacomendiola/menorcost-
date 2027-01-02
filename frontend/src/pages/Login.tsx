@@ -11,8 +11,7 @@ import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ApiError } from '../api';
 import { useAuth } from '../auth/contexto';
-import { Logo } from '../components/Logo';
-import { PageShell } from '../components/PageShell';
+import { AccesoShell } from '../components/AccesoShell';
 import { rutaInicio } from '../auth/rutaInicio';
 
 export function Login() {
@@ -56,54 +55,66 @@ export function Login() {
   }
 
   return (
-    <PageShell>
-      <div className="card">
-        <div style={{ display: 'flex', justifyContent: 'center' }}>
-          <Logo size={30} />
-        </div>
+    <AccesoShell>
+      <h1 className="acceso-title">Ingresá a Menorcost</h1>
+      <p className="acceso-subtitle">
+        Entrá con tu email para comprar y vender alimentos próximos a vencer.
+      </p>
 
-        <h2 style={{ margin: '16px 0 4px' }}>Ingresá a MENORCOST</h2>
-        <p className="muted" style={{ marginBottom: 20 }}>
-          Entrá con tu email para comprar y vender alimentos próximos a vencer.
-        </p>
-
-        <form onSubmit={onSubmit} style={{ textAlign: 'left' }}>
+      <form onSubmit={onSubmit} className="acceso-form">
           <Stack gap={14}>
             <Button
               variant="default"
               fullWidth
               disabled
+              className="acceso-google"
               title="Disponible próximamente"
             >
               <span style={{ fontWeight: 800, marginRight: 8 }}>G</span>
               Continuar con Google
             </Button>
 
-            <div className="divider-text">o con tu cuenta</div>
+            <div className="divider-text">— o ingresá con tu cuenta —</div>
 
             <TextInput
-              placeholder="✉ Email"
+              label="Email"
+              placeholder="ejemplo@correo.com"
               aria-label="Correo electrónico"
               autoComplete="email"
+              leftSection={
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" strokeWidth="1.7" />
+                  <path d="m4 7 8 6 8-6" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+                </svg>
+              }
+              leftSectionWidth={40}
               value={email}
               onChange={(event) => setEmail(event.currentTarget.value)}
             />
 
             <PasswordInput
-              placeholder="🔒 Contraseña"
+              label="Contraseña"
+              placeholder="••••••••"
               aria-label="Contraseña"
               autoComplete="current-password"
+              leftSection={
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <rect x="5" y="10" width="14" height="11" rx="2" stroke="currentColor" strokeWidth="1.7" />
+                  <path d="M8 10V7a4 4 0 1 1 8 0v3" stroke="currentColor" strokeWidth="1.7" />
+                </svg>
+              }
+              leftSectionWidth={40}
               value={password}
               onChange={(event) => setPassword(event.currentTarget.value)}
             />
 
             {error && (
-              <p style={{ color: 'var(--bad)', fontSize: 12 }} role="alert">
+              <p className="acceso-error" role="alert">
                 {error}
               </p>
             )}
 
-            <div className="row">
+            <div className="acceso-form__options">
               <Checkbox
                 label="Recordarme"
                 size="xs"
@@ -115,16 +126,15 @@ export function Login() {
               </Link>
             </div>
 
-            <Button type="submit" fullWidth loading={enviando}>
+            <Button type="submit" fullWidth loading={enviando} className="acceso-submit">
               Ingresar
             </Button>
           </Stack>
-        </form>
+      </form>
 
-        <p className="help" style={{ marginTop: 18 }}>
-          ¿No tenés cuenta? <Link to="/registro">Registrate gratis</Link>
-        </p>
-      </div>
-    </PageShell>
+      <p className="acceso-footer">
+        ¿No tenés cuenta? <Link to="/registro">Registrate gratis</Link>
+      </p>
+    </AccesoShell>
   );
 }

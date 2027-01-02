@@ -143,7 +143,7 @@ export function TiendaPublicaPage() {
           >
             Reintentar
           </Button>
-          <Button fullWidth mt="sm" onClick={() => navigate('/perfil')}>
+          <Button fullWidth mt="sm" onClick={() => navigate('/')}>
             Volver al inicio
           </Button>
         </div>

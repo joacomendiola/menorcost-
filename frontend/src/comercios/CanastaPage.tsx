@@ -69,7 +69,7 @@ export function CanastaPage() {
   if (parametrosInvalidos) {
     return (
       <>
-        <EncabezadoCliente compacto direccionLabel="Seleccionar dirección" seccionActiva="canastas" />
+        <EncabezadoCliente compacto direccionLabel="Seleccionar dirección" seccionActiva="canastas" selectorDireccion />
         <main className="comercio-page canasta-page">
           <section className="card"><div className="panel panel--bad">No se pudo identificar la canasta.</div>
             <Button fullWidth mt="md" onClick={() => navigate('/perfil')}>Volver al perfil</Button>
@@ -82,7 +82,7 @@ export function CanastaPage() {
   if (cargando) {
     return (
       <>
-        <EncabezadoCliente compacto direccionLabel="Cargando..." seccionActiva="canastas" />
+        <EncabezadoCliente compacto direccionLabel="Cargando..." seccionActiva="canastas" selectorDireccion />
         <main className="comercio-page canasta-page"><div className="tienda-cargando"><Loader color="brand" /></div></main>
       </>
     );
@@ -91,7 +91,7 @@ export function CanastaPage() {
   if (error || !canasta) {
     return (
       <>
-        <EncabezadoCliente compacto direccionLabel="Mi dirección" seccionActiva="canastas" />
+        <EncabezadoCliente compacto direccionLabel="Mi dirección" seccionActiva="canastas" selectorDireccion />
         <main className="comercio-page canasta-page">
           <section className="card"><div className="panel panel--bad">{error || 'No pudimos cargar la canasta.'}</div>
             <Button fullWidth mt="md" onClick={() => navigate(`/comercios/${comercioId}`)}>Volver al comercio</Button>
@@ -105,7 +105,7 @@ export function CanastaPage() {
 
   return (
     <>
-      <EncabezadoCliente compacto direccionLabel="Mi dirección" seccionActiva="canastas" />
+      <EncabezadoCliente compacto direccionLabel="Mi dirección" seccionActiva="canastas" selectorDireccion />
       <main className="comercio-page canasta-page">
         <button type="button" className="canasta-volver" onClick={() => navigate(`/comercios/${comercioId}`)}>
           ← Volver al comercio

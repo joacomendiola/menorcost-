@@ -36,7 +36,7 @@ export function ListaCanastasPage() {
   if (tokenInvalido) {
     return (
       <>
-        <EncabezadoCliente compacto direccionLabel="Seleccionar dirección" seccionActiva="canastas" />
+        <EncabezadoCliente compacto direccionLabel="Seleccionar dirección" seccionActiva="canastas" selectorDireccion />
         <main className="comercio-page canastas-page">
           <section className="card"><div className="panel panel--bad">Necesitás iniciar sesión como cliente.</div>
             <Button fullWidth mt="md" onClick={() => navigate('/perfil')}>Volver al perfil</Button>
@@ -49,7 +49,7 @@ export function ListaCanastasPage() {
   if (cargando) {
     return (
       <>
-        <EncabezadoCliente compacto direccionLabel="Cargando..." seccionActiva="canastas" />
+        <EncabezadoCliente compacto direccionLabel="Cargando..." seccionActiva="canastas" selectorDireccion />
         <main className="comercio-page canastas-page"><div className="tienda-cargando"><Loader color="brand" /></div></main>
       </>
     );
@@ -58,7 +58,7 @@ export function ListaCanastasPage() {
   if (error) {
     return (
       <>
-        <EncabezadoCliente compacto direccionLabel="Mi dirección" seccionActiva="canastas" />
+        <EncabezadoCliente compacto direccionLabel="Mi dirección" seccionActiva="canastas" selectorDireccion />
         <main className="comercio-page canastas-page">
           <section className="card"><div className="panel panel--bad">{error}</div>
             <Button fullWidth mt="md" onClick={() => navigate('/inicio')}>Volver al inicio</Button>
@@ -70,7 +70,7 @@ export function ListaCanastasPage() {
 
   return (
     <>
-      <EncabezadoCliente compacto direccionLabel="Mi dirección" seccionActiva="canastas" />
+      <EncabezadoCliente compacto direccionLabel="Mi dirección" seccionActiva="canastas" selectorDireccion />
       <main className="comercio-page canastas-page">
         <button type="button" className="canasta-volver" onClick={() => navigate('/inicio')}>
           ← Volver al inicio

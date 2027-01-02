@@ -92,8 +92,12 @@ export function RutaCliente() {
     );
   }
 
-  if (!usuario || usuario.rol !== 'CLIENTE') {
-    return <Navigate to="/perfil" replace />;
+  if (!usuario) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (usuario.rol !== 'CLIENTE') {
+    return <Navigate to={rutaInicio(usuario.rol, usuario.estado)} replace />;
   }
 
   return <Outlet />;

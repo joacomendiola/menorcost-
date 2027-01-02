@@ -15,6 +15,7 @@ import type { PedidoResumen } from '../../api';
 const mocks = vi.hoisted(() => ({
   listar: vi.fn(),
   listarNotificaciones: vi.fn(),
+  listarDirecciones: vi.fn(),
   marcarLeida: vi.fn(),
   reintentar: vi.fn(),
   redirigir: vi.fn(),
@@ -23,6 +24,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../../api', () => ({
   ApiError: class ApiError extends Error {},
   pedidosApi: { listar: mocks.listar },
+  direccionesApi: { listar: mocks.listarDirecciones },
   notificacionesApi: {
     listar: mocks.listarNotificaciones,
     marcarLeida: mocks.marcarLeida,
@@ -38,7 +40,11 @@ vi.mock('./redireccion', () => ({
 }));
 
 vi.mock('../../auth/contexto', () => ({
-  useAuth: () => ({ token: 'token', cargando: false }),
+  useAuth: () => ({
+    token: 'token',
+    cargando: false,
+    usuario: { nombre: 'Cliente', rol: 'CLIENTE' },
+  }),
 }));
 
 const pedidos: PedidoResumen[] = [
@@ -88,6 +94,7 @@ function renderizar() {
           <Route path="/mis-pedidos" element={<MisPedidosPage />} />
           <Route path="/pedido/:codigo" element={<div>Ticket QR</div>} />
           <Route path="/checkout/resultado" element={<div>Resultado pago</div>} />
+          <Route path="/perfil" element={<div>PERFIL</div>} />
         </Routes>
       </MemoryRouter>
     </MantineProvider>,
@@ -99,6 +106,7 @@ describe('MisPedidosPage', () => {
     vi.clearAllMocks();
     mocks.listar.mockResolvedValue(pedidos);
     mocks.listarNotificaciones.mockResolvedValue([]);
+    mocks.listarDirecciones.mockResolvedValue([]);
     mocks.marcarLeida.mockResolvedValue({});
   });
 
@@ -179,6 +187,56 @@ describe('MisPedidosPage', () => {
     renderizar();
 
     expect(await screen.findByText('Todavía no tenés pedidos')).toBeTruthy();
+  });
+
+  it('abre el selector de dirección del inicio sin redirigir al perfil', async () => {
+    mocks.listarDirecciones.mockResolvedValue([
+      {
+        id: 'dir-1',
+        usuarioId: 'u1',
+        etiqueta: 'Casa',
+        calle: 'San Martín',
+        numero: '1200',
+        piso: null,
+        localidad: 'Ushuaia',
+        descripcion: null,
+        latitud: '-54.8019',
+        longitud: '-68.3029',
+        esPredeterminada: true,
+        createdAt: '',
+        updatedAt: '',
+      },
+    ]);
+    renderizar();
+    await screen.findByText('#HRWWLBWY');
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Cambiar dirección de referencia' }),
+      ).toHaveTextContent('Casa'),
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Cambiar dirección de referencia' }),
+    );
+
+    expect(
+      await screen.findByText('Elegí tu dirección de referencia'),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole('radio', { name: 'San Martín 1200' }),
+    ).toBeChecked();
+    expect(screen.queryByText('PERFIL')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+
+    await waitFor(() =>
+      expect(
+        screen.queryByText('Elegí tu dirección de referencia'),
+      ).not.toBeInTheDocument(),
+    );
+    expect(
+      screen.getByRole('button', { name: 'Cambiar dirección de referencia' }),
+    ).toHaveTextContent('Casa');
   });
 
   it('muestra los avisos de pedidos y permite descartarlos', async () => {

@@ -39,7 +39,8 @@ export default function App() {
   const esPanelComerciante = pathname.startsWith('/panel');
   const esInicioCliente = pathname === '/inicio';
   const esExploracionCliente = pathname === '/buscar';
-  const ocultarTopBar = esPanelComerciante || esInicioCliente || esExploracionCliente || pathname === '/perfil' || pathname === '/mis-pedidos' || pathname.startsWith('/canastas') || pathname.startsWith('/checkout') || pathname.startsWith('/pedido/');
+  const esAcceso = pathname === '/login' || pathname === '/registro';
+  const ocultarTopBar = esAcceso || esPanelComerciante || esInicioCliente || esExploracionCliente || pathname === '/perfil' || pathname === '/mis-pedidos' || pathname === '/ofertas/nueva' || pathname.startsWith('/canastas') || pathname.startsWith('/checkout') || pathname.startsWith('/pedido/');
 
   return (
     <>
